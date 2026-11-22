@@ -5,6 +5,7 @@
  * server component hosting the login-form client component.
  */
 
+import Link from "next/link"
 import LoginForm from "@/components/auth/login-form"
 
 export const metadata = {
@@ -38,12 +39,12 @@ export default function LoginPage() {
                 {/* signup link footer */}
                 <p className="text-center text-sm text-muted">
                     Don&apos;t have an account?{" "}
-                    <a
+                    <Link
                         href="/signup"
                         className="font-medium text-accent hover:text-accent-hover transition-colors"
                     >
                         Create one
-                    </a>
+                    </Link>
                 </p>
             </div>
         </div>

@@ -7,6 +7,7 @@
 
 "use client"
 
+import Link from "next/link"
 import { useActionState } from "react"
 import { loginAction } from "@/app/actions/auth-actions"
 
@@ -59,12 +60,12 @@ export default function LoginForm() {
                         Password
                     </label>
                     {/* forgot password link */}
-                    <a
+                    <Link
                         href="/forgot-password"
                         className="text-sm text-accent hover:text-accent-hover transition-colors"
                     >
                         Forgot password?
-                    </a>
+                    </Link>
                 </div>
                 <input
                     id="password"

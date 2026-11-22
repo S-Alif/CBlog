@@ -5,6 +5,7 @@
  * server component hosting the interactive signup-form client component.
  */
 
+import Link from "next/link"
 import SignupForm from "@/components/auth/signup-form"
 
 export const metadata = {
@@ -38,12 +39,12 @@ export default function SignupPage() {
                 {/* login link footer */}
                 <p className="text-center text-sm text-muted">
                     Already have an account?{" "}
-                    <a
+                    <Link
                         href="/login"
                         className="font-medium text-accent hover:text-accent-hover transition-colors"
                     >
                         Sign in
-                    </a>
+                    </Link>
                 </p>
             </div>
         </div>

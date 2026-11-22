@@ -5,6 +5,7 @@
  * server component hosting forgot-password-form client component.
  */
 
+import Link from "next/link"
 import ForgotPasswordForm from "@/components/auth/forgot-password-form"
 
 export const metadata = {
@@ -38,12 +39,12 @@ export default function ForgotPasswordPage() {
                 {/* back to login footer */}
                 <p className="text-center text-sm text-muted">
                     Remember your password?{" "}
-                    <a
+                    <Link
                         href="/login"
                         className="font-medium text-accent hover:text-accent-hover transition-colors"
                     >
                         Sign in
-                    </a>
+                    </Link>
                 </p>
             </div>
         </div>
