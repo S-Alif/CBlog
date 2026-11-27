@@ -1,0 +1,246 @@
+/**
+ * story editor form — components/story/story-form.jsx
+ *
+ * interactive form for drafting and updating fiction stories.
+ * handles genre tags, free preview options, and custom seo settings.
+ */
+
+"use client"
+
+import { useActionState, useState } from "react"
+import { createStoryAction, updateStoryAction } from "@/app/actions/story-actions"
+
+/**
+ * author form component for stories.
+ *
+ * @param {Object} props — component props
+ * @param {Object} [props.story] — existing story data if editing
+ * @returns {JSX.Element} story edit form
+ */
+export default function StoryForm({ story }) {
+    const isEditing = !!story?._id
+    const boundAction = isEditing ? updateStoryAction.bind(null, story._id) : createStoryAction
+    const [state, formAction, isPending] = useActionState(boundAction, undefined)
+
+    const [showSeoSettings, setShowSeoSettings] = useState(false)
+
+    return (
+        <form
+            action={formAction}
+            className="space-y-6"
+        >
+            {/* error notification banner */}
+            {state?.message && (
+                <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
+                    {state.message}
+                </div>
+            )}
+
+            {/* story title input */}
+            <div className="space-y-1">
+                <label
+                    htmlFor="title"
+                    className="block text-xs font-medium text-foreground"
+                >
+                    Story Title
+                </label>
+                <input
+                    id="title"
+                    name="title"
+                    type="text"
+                    defaultValue={story?.title || ""}
+                    placeholder="e.g. Chronicles of Eldoria"
+                    required
+                    className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-base font-semibold text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                />
+                {state?.errors?.title && (
+                    <p className="text-xs text-destructive">{state.errors.title[0]}</p>
+                )}
+            </div>
+
+            {/* story synopsis / description input */}
+            <div className="space-y-1">
+                <label
+                    htmlFor="synopsis"
+                    className="block text-xs font-medium text-foreground"
+                >
+                    Synopsis & Story Blurb
+                </label>
+                <textarea
+                    id="synopsis"
+                    name="synopsis"
+                    rows={4}
+                    defaultValue={story?.synopsis || ""}
+                    placeholder="Hook your readers with a compelling summary..."
+                    required
+                    className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors resize-none"
+                />
+                {state?.errors?.synopsis && (
+                    <p className="text-xs text-destructive">{state.errors.synopsis[0]}</p>
+                )}
+            </div>
+
+            {/* genres and category tags */}
+            <div className="space-y-1">
+                <label
+                    htmlFor="genres"
+                    className="block text-xs font-medium text-foreground"
+                >
+                    Genres (comma-separated)
+                </label>
+                <input
+                    id="genres"
+                    name="genres"
+                    type="text"
+                    defaultValue={story?.genres?.join(", ") || ""}
+                    placeholder="fantasy, sci-fi, thriller, romance"
+                    className="w-full rounded-lg border border-border bg-surface px-4 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                />
+            </div>
+
+            {/* free preview configuration */}
+            <div className="rounded-xl border border-border bg-surface p-4 space-y-2">
+                <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                        type="checkbox"
+                        name="isFreePreview"
+                        defaultChecked={story?.isFreePreview || false}
+                        className="mt-0.5 rounded border-border text-accent focus:ring-accent"
+                    />
+                    <div className="space-y-0.5">
+                        <span className="text-sm font-semibold text-foreground">
+                            Enable Free Preview (Chapter 1 Free)
+                        </span>
+                        <p className="text-xs text-muted leading-relaxed">
+                            Allows all readers to read Chapter 1 for free to get hooked.
+                            Writers can set a maximum of 2 stories as free preview on their account.
+                        </p>
+                    </div>
+                </label>
+                {state?.errors?.isFreePreview && (
+                    <p className="text-xs text-destructive">{state.errors.isFreePreview[0]}</p>
+                )}
+            </div>
+
+            {/* publication status selector */}
+            <div className="space-y-2">
+                <label className="block text-xs font-medium text-foreground">
+                    Publication Status
+                </label>
+                <div className="flex gap-4">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
+                        <input
+                            type="radio"
+                            name="status"
+                            value="draft"
+                            defaultChecked={!story || story.status === "draft"}
+                            className="text-accent focus:ring-accent"
+                        />
+                        <span>Draft (visible only to you)</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-foreground">
+                        <input
+                            type="radio"
+                            name="status"
+                            value="published"
+                            defaultChecked={story?.status === "published"}
+                            className="text-accent focus:ring-accent"
+                        />
+                        <span>Published (live immediately)</span>
+                    </label>
+                </div>
+            </div>
+
+            {/* custom seo & open graph settings accordion */}
+            <div className="rounded-xl border border-border bg-surface p-5 space-y-4">
+                <button
+                    type="button"
+                    onClick={() => setShowSeoSettings(!showSeoSettings)}
+                    className="flex w-full items-center justify-between text-xs font-semibold text-foreground uppercase tracking-wider text-left"
+                >
+                    <span>SEO & Social Share Settings</span>
+                    <span className="text-xs text-muted">
+                        {showSeoSettings ? "Hide ▲" : "Show ▼"}
+                    </span>
+                </button>
+
+                {showSeoSettings && (
+                    <div className="space-y-4 pt-3 border-t border-border">
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="metaTitle"
+                                className="block text-xs font-medium text-foreground-secondary"
+                            >
+                                Search Engine Title
+                            </label>
+                            <input
+                                id="metaTitle"
+                                name="metaTitle"
+                                type="text"
+                                defaultValue={story?.seo?.metaTitle || ""}
+                                placeholder="Custom title for Google search"
+                                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                            />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="metaDescription"
+                                className="block text-xs font-medium text-foreground-secondary"
+                            >
+                                Search Engine Description
+                            </label>
+                            <textarea
+                                id="metaDescription"
+                                name="metaDescription"
+                                rows={2}
+                                defaultValue={story?.seo?.metaDescription || ""}
+                                placeholder="Search summary (max 200 chars)"
+                                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors resize-none"
+                            />
+                        </div>
+
+                        <div className="space-y-1">
+                            <label
+                                htmlFor="shareImage"
+                                className="block text-xs font-medium text-foreground-secondary"
+                            >
+                                Social Share Image URL
+                            </label>
+                            <input
+                                id="shareImage"
+                                name="shareImage"
+                                type="url"
+                                defaultValue={story?.seo?.shareImage || ""}
+                                placeholder="https://example.com/cover-image.png"
+                                className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                            />
+                            <p className="text-[11px] text-muted">
+                                external image link hosted by you
+                            </p>
+                            {state?.errors?.shareImage && (
+                                <p className="text-xs text-destructive">{state.errors.shareImage[0]}</p>
+                            )}
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            {/* submit action button */}
+            <div className="pt-2">
+                <button
+                    type="submit"
+                    disabled={isPending}
+                    className="rounded-lg bg-accent px-6 py-2.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-ring transition-colors disabled:opacity-50"
+                >
+                    {isPending
+                        ? "Saving Story..."
+                        : isEditing
+                            ? "Update Story"
+                            : "Create Story & Add Chapters"}
+                </button>
+            </div>
+        </form>
+    )
+}
