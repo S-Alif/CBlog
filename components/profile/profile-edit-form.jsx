@@ -7,8 +7,16 @@
 
 "use client"
 
-import { useActionState, useState } from "react"
-import { updateProfileAction } from "@/app/actions/profile-actions"
+import { useState, useTransition } from "react"
+import { profileUpdateSchema } from "@/lib/auth/validation"
+import { updateProfileAction } from "@/lib/actions/profile/update-profile-action"
+
+const ALLOWED_MIME_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+]
+const MAX_FILE_SIZE_BYTES = 2 * 1024 * 1024
 
 /**
  * client form component for updating user profile.
@@ -18,7 +26,9 @@ import { updateProfileAction } from "@/app/actions/profile-actions"
  * @returns {JSX.Element} profile settings form
  */
 export default function ProfileEditForm({ user }) {
-    const [state, formAction, isPending] = useActionState(updateProfileAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
     const [previewAvatar, setPreviewAvatar] = useState(user?.avatar || "")
 
     /**
@@ -34,22 +44,73 @@ export default function ProfileEditForm({ user }) {
         }
     }
 
+    /**
+     * validates profile fields and avatar file on client before uploading.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = profileUpdateSchema.safeParse({
+            name: formData.get("name"),
+            username: formData.get("username") || "",
+            bio: formData.get("bio") || "",
+            website: formData.get("website") || "",
+            twitter: formData.get("twitter") || "",
+            github: formData.get("github") || "",
+            linkedin: formData.get("linkedin") || "",
+        })
+
+        const errors = parsed.success ? {} : parsed.error.flatten().fieldErrors
+
+        /* validate optional avatar file size and mime type before upload */
+        const avatarFile = formData.get("avatar")
+        if (avatarFile && typeof avatarFile === "object" && avatarFile.size > 0) {
+            if (!ALLOWED_MIME_TYPES.includes(avatarFile.type)) {
+                errors.avatar = ["only jpeg, png, and webp images are allowed"]
+            } else if (avatarFile.size > MAX_FILE_SIZE_BYTES) {
+                errors.avatar = ["image size cannot exceed 2mb"]
+            }
+        }
+
+        if (Object.keys(errors).length > 0) {
+            setFieldErrors(errors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = await updateProfileAction(formData)
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
+
     return (
         <form
-            action={formAction}
+            onSubmit={handleSubmit}
+            noValidate
             className="space-y-6"
         >
             {/* success status alert */}
-            {state?.success && (
+            {serverState?.success && (
                 <div className="rounded-lg bg-success/10 border border-success/20 px-4 py-3 text-sm text-success">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
             {/* general error alert */}
-            {state?.message && !state?.success && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -90,8 +151,8 @@ export default function ProfileEditForm({ user }) {
                     </div>
                 </div>
                 {/* avatar field error */}
-                {state?.errors?.avatar && (
-                    <p className="text-sm text-destructive">{state.errors.avatar[0]}</p>
+                {fieldErrors?.avatar && (
+                    <p className="text-sm text-destructive">{fieldErrors.avatar[0]}</p>
                 )}
             </div>
 
@@ -113,8 +174,8 @@ export default function ProfileEditForm({ user }) {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
                 {/* name validation errors */}
-                {state?.errors?.name && (
-                    <p className="text-sm text-destructive">{state.errors.name[0]}</p>
+                {fieldErrors?.name && (
+                    <p className="text-sm text-destructive">{fieldErrors.name[0]}</p>
                 )}
             </div>
 
@@ -140,8 +201,8 @@ export default function ProfileEditForm({ user }) {
                     />
                 </div>
                 {/* username validation error */}
-                {state?.errors?.username && (
-                    <p className="text-sm text-destructive">{state.errors.username[0]}</p>
+                {fieldErrors?.username && (
+                    <p className="text-sm text-destructive">{fieldErrors.username[0]}</p>
                 )}
             </div>
 
@@ -162,8 +223,8 @@ export default function ProfileEditForm({ user }) {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors resize-none"
                 />
                 {/* bio validation error */}
-                {state?.errors?.bio && (
-                    <p className="text-sm text-destructive">{state.errors.bio[0]}</p>
+                {fieldErrors?.bio && (
+                    <p className="text-sm text-destructive">{fieldErrors.bio[0]}</p>
                 )}
             </div>
 
@@ -189,8 +250,8 @@ export default function ProfileEditForm({ user }) {
                         placeholder="https://yourwebsite.com"
                         className="w-full rounded-lg border border-border bg-surface px-4 py-2 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                     />
-                    {state?.errors?.website && (
-                        <p className="text-xs text-destructive">{state.errors.website[0]}</p>
+                    {fieldErrors?.website && (
+                        <p className="text-xs text-destructive">{fieldErrors.website[0]}</p>
                     )}
                 </div>
 

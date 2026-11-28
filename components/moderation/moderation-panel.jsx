@@ -2,17 +2,16 @@
  * moderation panel — components/moderation/moderation-panel.jsx
  *
  * interactive control bar for staff reviewing submitted blog articles.
- * allows approving, requesting revisions with notes, or rejecting posts.
+ * validates revision notes and rejection reasons on client with zod.
  */
 
 "use client"
 
-import { useActionState, useState } from "react"
-import {
-    approveBlogAction,
-    requestRevisionAction,
-    rejectBlogAction,
-} from "@/app/actions/moderation-actions"
+import { useState, useTransition } from "react"
+import { revisionSchema, rejectSchema } from "@/lib/moderation/validation"
+import { approveBlogAction } from "@/lib/actions/moderation/approve-blog-action"
+import { requestRevisionAction } from "@/lib/actions/moderation/request-revision-action"
+import { rejectBlogAction } from "@/lib/actions/moderation/reject-blog-action"
 
 /**
  * review control bar for article moderation.
@@ -32,21 +31,96 @@ export default function ModerationPanel({
     const canModerate = ["admin", "moderator"].includes(userRole)
 
     const [activeAction, setActiveAction] = useState(null)
-
-    const boundRevisionAction = requestRevisionAction.bind(null, blogId)
-    const boundRejectAction = rejectBlogAction.bind(null, blogId)
-
-    const [revisionState, revisionFormAction, isRevisionPending] = useActionState(
-        boundRevisionAction,
-        undefined
-    )
-    const [rejectState, rejectFormAction, isRejectPending] = useActionState(
-        boundRejectAction,
-        undefined
-    )
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
 
     if (!isStaff) {
         return null
+    }
+
+    /**
+     * handles direct approval click using validated blogId payload.
+     */
+    function handleApprove() {
+        setServerState(null)
+        setFieldErrors({})
+        startTransition(async () => {
+            const response = await approveBlogAction({ blogId })
+            if (response) {
+                setServerState(response)
+            }
+        })
+    }
+
+    /**
+     * validates revision notes on client before requesting edits.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleRevisionSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = revisionSchema.safeParse({
+            revisionNote: formData.get("revisionNote")?.toString() || "",
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = await requestRevisionAction({
+                ...parsed.data,
+                blogId,
+            })
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
+
+    /**
+     * validates rejection reason on client before rejecting article.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleRejectSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = rejectSchema.safeParse({
+            reason: formData.get("reason")?.toString() || "",
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = await rejectBlogAction({
+                ...parsed.data,
+                blogId,
+            })
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
     }
 
     return (
@@ -73,24 +147,34 @@ export default function ModerationPanel({
                 </div>
             </div>
 
+            {/* server error alert */}
+            {serverState?.message && !serverState?.success && (
+                <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-xs text-destructive">
+                    {serverState.message}
+                </div>
+            )}
+
             {/* action buttons toolbar */}
             <div className="flex flex-wrap items-center gap-3">
                 {/* direct approval button for mods and admins */}
                 {canModerate && (
-                    <form action={approveBlogAction.bind(null, blogId)}>
-                        <button
-                            type="submit"
-                            className="rounded-lg bg-success px-5 py-2.5 text-xs font-semibold text-white hover:bg-success/90 transition-colors"
-                        >
-                            ✓ Approve & Publish
-                        </button>
-                    </form>
+                    <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={handleApprove}
+                        className="rounded-lg bg-success px-5 py-2.5 text-xs font-semibold text-white hover:bg-success/90 transition-colors disabled:opacity-50"
+                    >
+                        {isPending ? "Processing..." : "✓ Approve & Publish"}
+                    </button>
                 )}
 
                 {/* request revision toggle button */}
                 <button
                     type="button"
-                    onClick={() => setActiveAction(activeAction === "revision" ? null : "revision")}
+                    onClick={() => {
+                        setFieldErrors({})
+                        setActiveAction(activeAction === "revision" ? null : "revision")
+                    }}
                     className="rounded-lg border border-warning/30 bg-warning/10 px-4 py-2.5 text-xs font-semibold text-warning hover:bg-warning/20 transition-colors"
                 >
                     ✎ Request Revisions
@@ -100,7 +184,10 @@ export default function ModerationPanel({
                 {canModerate && (
                     <button
                         type="button"
-                        onClick={() => setActiveAction(activeAction === "reject" ? null : "reject")}
+                        onClick={() => {
+                            setFieldErrors({})
+                            setActiveAction(activeAction === "reject" ? null : "reject")
+                        }}
                         className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-semibold text-destructive hover:bg-destructive/20 transition-colors"
                     >
                         ✕ Reject Submission
@@ -111,7 +198,8 @@ export default function ModerationPanel({
             {/* request revisions form panel */}
             {activeAction === "revision" && (
                 <form
-                    action={revisionFormAction}
+                    onSubmit={handleRevisionSubmit}
+                    noValidate
                     className="rounded-lg border border-warning/20 bg-warning/5 p-4 space-y-3"
                 >
                     <div className="space-y-1">
@@ -135,19 +223,19 @@ export default function ModerationPanel({
                         className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none resize-none"
                     />
 
-                    {revisionState?.errors?.revisionNote && (
+                    {fieldErrors?.revisionNote && (
                         <p className="text-xs text-destructive">
-                            {revisionState.errors.revisionNote[0]}
+                            {fieldErrors.revisionNote[0]}
                         </p>
                     )}
 
                     <div className="flex items-center gap-2 pt-1">
                         <button
                             type="submit"
-                            disabled={isRevisionPending}
+                            disabled={isPending}
                             className="rounded-lg bg-warning px-4 py-2 text-xs font-semibold text-black hover:bg-warning/90 transition-colors disabled:opacity-50"
                         >
-                            {isRevisionPending ? "Submitting..." : "Send Revision Request"}
+                            {isPending ? "Submitting..." : "Send Revision Request"}
                         </button>
                         <button
                             type="button"
@@ -163,7 +251,8 @@ export default function ModerationPanel({
             {/* reject submission form panel */}
             {activeAction === "reject" && canModerate && (
                 <form
-                    action={rejectFormAction}
+                    onSubmit={handleRejectSubmit}
+                    noValidate
                     className="rounded-lg border border-destructive/20 bg-destructive/5 p-4 space-y-3"
                 >
                     <div className="space-y-1">
@@ -187,19 +276,19 @@ export default function ModerationPanel({
                         className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-destructive focus:outline-none resize-none"
                     />
 
-                    {rejectState?.errors?.reason && (
+                    {fieldErrors?.reason && (
                         <p className="text-xs text-destructive">
-                            {rejectState.errors.reason[0]}
+                            {fieldErrors.reason[0]}
                         </p>
                     )}
 
                     <div className="flex items-center gap-2 pt-1">
                         <button
                             type="submit"
-                            disabled={isRejectPending}
+                            disabled={isPending}
                             className="rounded-lg bg-destructive px-4 py-2 text-xs font-semibold text-white hover:bg-destructive/90 transition-colors disabled:opacity-50"
                         >
-                            {isRejectPending ? "Rejecting..." : "Confirm Rejection"}
+                            {isPending ? "Rejecting..." : "Confirm Rejection"}
                         </button>
                         <button
                             type="button"

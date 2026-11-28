@@ -2,13 +2,14 @@
  * story pricing form — components/story/story-pricing-form.jsx
  *
  * author settings form for configuring chapter pricing, full book discounts (15%),
- * and free preview privileges.
+ * and free preview privileges. validates with zod before saving.
  */
 
 "use client"
 
-import { useActionState, useState } from "react"
-import { updateStoryPricingAction } from "@/app/actions/story-actions"
+import { useState, useTransition } from "react"
+import { storyPricingSchema } from "@/lib/story/validation"
+import { updateStoryPricingAction } from "@/lib/actions/story/update-story-pricing-action"
 
 /**
  * pricing and free preview configuration component.
@@ -24,8 +25,9 @@ export default function StoryPricingForm({
     chapters = [],
     quota,
 }) {
-    const boundAction = updateStoryPricingAction.bind(null, story._id)
-    const [state, formAction, isPending] = useActionState(boundAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
 
     const [isFreePreview, setIsFreePreview] = useState(story.isFreePreview || false)
     const [chapterPrice, setChapterPrice] = useState(0.50)
@@ -39,21 +41,61 @@ export default function StoryPricingForm({
     const writerShare70 = Number((discountedTotal * 0.70).toFixed(2))
     const platformShare30 = Number((discountedTotal * 0.30).toFixed(2))
 
+    /**
+     * validates pricing inputs on client with zod and updates story pricing.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = storyPricingSchema.safeParse({
+            isFreePreview,
+            defaultChapterPrice: Number(formData.get("defaultChapterPrice")),
+            discountPercent: Number(formData.get("discountPercent")),
+            applyToAllChapters: formData.get("applyToAllChapters") === "on",
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = await updateStoryPricingAction({
+                ...parsed.data,
+                storyId: story._id,
+            })
+
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
+
     return (
         <form
-            action={formAction}
+            onSubmit={handleSubmit}
+            noValidate
             className="space-y-6"
         >
             {/* status feedback banners */}
-            {state?.success && (
+            {serverState?.success && (
                 <div className="rounded-lg bg-success/10 border border-success/20 px-4 py-3 text-xs text-success">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
-            {state?.message && !state?.success && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-xs text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -87,8 +129,8 @@ export default function StoryPricingForm({
                     </div>
                 </label>
 
-                {state?.errors?.isFreePreview && (
-                    <p className="text-xs text-destructive">{state.errors.isFreePreview[0]}</p>
+                {fieldErrors?.isFreePreview && (
+                    <p className="text-xs text-destructive">{fieldErrors.isFreePreview[0]}</p>
                 )}
             </div>
 
@@ -117,6 +159,9 @@ export default function StoryPricingForm({
                             className="w-full rounded-lg border border-border bg-surface pl-7 pr-3 py-2 text-xs font-semibold text-foreground focus:border-accent focus:outline-none transition-colors"
                         />
                     </div>
+                    {fieldErrors?.defaultChapterPrice && (
+                        <p className="text-xs text-destructive">{fieldErrors.defaultChapterPrice[0]}</p>
+                    )}
                     <p className="text-[10px] text-muted">
                         recommended: $0.49 – $0.99 per chapter
                     </p>
@@ -144,6 +189,9 @@ export default function StoryPricingForm({
                             %
                         </span>
                     </div>
+                    {fieldErrors?.discountPercent && (
+                        <p className="text-xs text-destructive">{fieldErrors.discountPercent[0]}</p>
+                    )}
                     <p className="text-[10px] text-muted">
                         standard platform discount is 15%
                     </p>

@@ -14,7 +14,7 @@ import { requireRole } from "@/lib/auth/permissions"
 import StoryForm from "@/components/story/story-form"
 import StoryPricingForm from "@/components/story/story-pricing-form"
 import { checkFreePreviewQuota } from "@/lib/story/pricing"
-import { deleteChapterAction } from "@/app/actions/story-actions"
+import { deleteChapterAction } from "@/lib/actions/story/delete-chapter-action"
 
 export const instant = false
 
@@ -142,7 +142,6 @@ export default async function ManageStoryPage({ params }) {
                 ) : (
                     <div className="rounded-xl border border-border bg-surface divide-y divide-border overflow-hidden">
                         {chapters.map((chapter) => {
-                            const deleteWithId = deleteChapterAction.bind(null, chapter._id.toString())
                             const isChapterFree = chapter.isFree || (story.isFreePreview && chapter.chapterNumber === 1)
 
                             return (
@@ -188,7 +187,12 @@ export default async function ManageStoryPage({ params }) {
                                             Edit Chapter
                                         </Link>
 
-                                        <form action={deleteWithId}>
+                                        <form action={deleteChapterAction}>
+                                            <input
+                                                type="hidden"
+                                                name="chapterId"
+                                                value={chapter._id.toString()}
+                                            />
                                             <button
                                                 type="submit"
                                                 className="text-xs text-destructive hover:text-destructive-hover"

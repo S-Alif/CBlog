@@ -2,13 +2,14 @@
  * signup form component — components/auth/signup-form.jsx
  *
  * interactive form handling user registration.
- * supports role selection between regular readers and writers.
+ * validates input on client with zod before invoking signupAction.
  */
 
 "use client"
 
-import { useActionState } from "react"
-import { signupAction } from "@/app/actions/auth-actions"
+import { useState, useTransition } from "react"
+import { signupSchema } from "@/lib/auth/validation"
+import { signupAction } from "@/lib/actions/auth/signup-action"
 
 /**
  * client form for submitting registration details.
@@ -16,14 +17,55 @@ import { signupAction } from "@/app/actions/auth-actions"
  * @returns {JSX.Element} interactive registration form
  */
 export default function SignupForm() {
-    const [state, formAction, isPending] = useActionState(signupAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
+
+    /**
+     * validates signup fields on client and sends clean payload to server.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = signupSchema.safeParse({
+            name: formData.get("name"),
+            email: formData.get("email"),
+            password: formData.get("password"),
+            role: formData.get("role") || "reader",
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = await signupAction(parsed.data)
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
 
     return (
-        <form action={formAction} className="space-y-5">
+        <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-5"
+        >
             {/* form error alert */}
-            {state?.message && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -44,8 +86,8 @@ export default function SignupForm() {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
                 {/* name validation errors */}
-                {state?.errors?.name && (
-                    <p className="text-sm text-destructive">{state.errors.name[0]}</p>
+                {fieldErrors?.name && (
+                    <p className="text-sm text-destructive">{fieldErrors.name[0]}</p>
                 )}
             </div>
 
@@ -66,8 +108,8 @@ export default function SignupForm() {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
                 {/* email validation errors */}
-                {state?.errors?.email && (
-                    <p className="text-sm text-destructive">{state.errors.email[0]}</p>
+                {fieldErrors?.email && (
+                    <p className="text-sm text-destructive">{fieldErrors.email[0]}</p>
                 )}
             </div>
 
@@ -88,9 +130,9 @@ export default function SignupForm() {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
                 {/* password criteria errors */}
-                {state?.errors?.password && (
+                {fieldErrors?.password && (
                     <ul className="text-sm text-destructive space-y-1">
-                        {state.errors.password.map((error) => (
+                        {fieldErrors.password.map((error) => (
                             <li key={error}>• {error}</li>
                         ))}
                     </ul>
@@ -131,8 +173,8 @@ export default function SignupForm() {
                     </label>
                 </div>
                 {/* role selection error */}
-                {state?.errors?.role && (
-                    <p className="text-sm text-destructive">{state.errors.role[0]}</p>
+                {fieldErrors?.role && (
+                    <p className="text-sm text-destructive">{fieldErrors.role[0]}</p>
                 )}
             </div>
 

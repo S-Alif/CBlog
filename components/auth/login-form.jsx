@@ -2,14 +2,15 @@
  * login form component — components/auth/login-form.jsx
  *
  * interactive form handling user authentication.
- * collects credentials and calls server action with useActionState.
+ * validates input on client with zod before invoking loginAction.
  */
 
 "use client"
 
 import Link from "next/link"
-import { useActionState } from "react"
-import { loginAction } from "@/app/actions/auth-actions"
+import { useState, useTransition } from "react"
+import { loginSchema } from "@/lib/auth/validation"
+import { loginAction } from "@/lib/actions/auth/login-action"
 
 /**
  * client form for user sign in.
@@ -17,14 +18,53 @@ import { loginAction } from "@/app/actions/auth-actions"
  * @returns {JSX.Element} interactive login form
  */
 export default function LoginForm() {
-    const [state, formAction, isPending] = useActionState(loginAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
+
+    /**
+     * validates credentials on the client and submits to the server action.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = loginSchema.safeParse({
+            email: formData.get("email"),
+            password: formData.get("password"),
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = await loginAction(parsed.data)
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
 
     return (
-        <form action={formAction} className="space-y-5">
+        <form
+            onSubmit={handleSubmit}
+            noValidate
+            className="space-y-5"
+        >
             {/* form error alert */}
-            {state?.message && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -45,8 +85,8 @@ export default function LoginForm() {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
                 {/* email validation errors */}
-                {state?.errors?.email && (
-                    <p className="text-sm text-destructive">{state.errors.email[0]}</p>
+                {fieldErrors?.email && (
+                    <p className="text-sm text-destructive">{fieldErrors.email[0]}</p>
                 )}
             </div>
 
@@ -76,8 +116,8 @@ export default function LoginForm() {
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-foreground placeholder:text-muted focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
                 />
                 {/* password validation errors */}
-                {state?.errors?.password && (
-                    <p className="text-sm text-destructive">{state.errors.password[0]}</p>
+                {fieldErrors?.password && (
+                    <p className="text-sm text-destructive">{fieldErrors.password[0]}</p>
                 )}
             </div>
 

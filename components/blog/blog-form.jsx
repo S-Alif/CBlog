@@ -2,14 +2,16 @@
  * blog editor form — components/blog/blog-form.jsx
  *
  * interactive authoring form for drafting, revising, and submitting blogs.
- * integrates tiptap rich text editor and per-content seo fields.
+ * validates input on client with zod before invoking server actions.
  */
 
 "use client"
 
-import { useActionState, useState } from "react"
+import { useState, useTransition } from "react"
 import TiptapEditor from "@/components/blog/tiptap-editor"
-import { createBlogAction, updateBlogAction } from "@/app/actions/blog-actions"
+import { blogSchema } from "@/lib/blog/validation"
+import { createBlogAction } from "@/lib/actions/blog/create-blog-action"
+import { updateBlogAction } from "@/lib/actions/blog/update-blog-action"
 
 /**
  * author form component for writing and editing articles.
@@ -24,36 +26,69 @@ export default function BlogForm({
     isAdmin = false,
 }) {
     const isEditing = !!blog?._id
-    const boundUpdateAction = isEditing ? updateBlogAction.bind(null, blog._id) : createBlogAction
-    const [state, formAction, isPending] = useActionState(boundUpdateAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
 
     const [content, setContent] = useState(blog?.content || "")
     const [actionType, setActionType] = useState("draft")
     const [showSeoSettings, setShowSeoSettings] = useState(false)
 
+    /**
+     * validates blog fields on client with zod and dispatches create/update action.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = blogSchema.safeParse({
+            title: formData.get("title"),
+            content,
+            excerpt: formData.get("excerpt") || "",
+            tags: formData.get("tags") || "",
+            metaTitle: formData.get("metaTitle") || "",
+            metaDescription: formData.get("metaDescription") || "",
+            shareImage: formData.get("shareImage") || "",
+            actionType,
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = isEditing
+                ? await updateBlogAction({
+                      ...parsed.data,
+                      blogId: blog._id,
+                  })
+                : await createBlogAction(parsed.data)
+
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
+
     return (
         <form
-            action={formAction}
+            onSubmit={handleSubmit}
+            noValidate
             className="space-y-8"
         >
-            {/* hidden content payload passed to server action */}
-            <input
-                type="hidden"
-                name="content"
-                value={content}
-            />
-
-            {/* hidden intent state distinguishing draft from review submission */}
-            <input
-                type="hidden"
-                name="actionType"
-                value={actionType}
-            />
-
             {/* error notification banner */}
-            {state?.message && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -68,8 +103,8 @@ export default function BlogForm({
                     required
                     className="w-full bg-transparent text-3xl sm:text-4xl font-bold tracking-tight text-foreground placeholder:text-muted focus:outline-none"
                 />
-                {state?.errors?.title && (
-                    <p className="text-sm text-destructive">{state.errors.title[0]}</p>
+                {fieldErrors?.title && (
+                    <p className="text-sm text-destructive">{fieldErrors.title[0]}</p>
                 )}
             </div>
 
@@ -83,8 +118,8 @@ export default function BlogForm({
                     placeholder="Brief subtitle or summary..."
                     className="w-full bg-transparent text-base text-foreground-secondary placeholder:text-muted focus:outline-none"
                 />
-                {state?.errors?.excerpt && (
-                    <p className="text-sm text-destructive">{state.errors.excerpt[0]}</p>
+                {fieldErrors?.excerpt && (
+                    <p className="text-sm text-destructive">{fieldErrors.excerpt[0]}</p>
                 )}
             </div>
 
@@ -106,8 +141,8 @@ export default function BlogForm({
                     initialContent={content}
                     onChange={setContent}
                 />
-                {state?.errors?.content && (
-                    <p className="text-sm text-destructive">{state.errors.content[0]}</p>
+                {fieldErrors?.content && (
+                    <p className="text-sm text-destructive">{fieldErrors.content[0]}</p>
                 )}
             </div>
 
@@ -181,8 +216,8 @@ export default function BlogForm({
                             <p className="text-xs text-muted">
                                 external image link hosted by you (e.g. imgur, your host)
                             </p>
-                            {state?.errors?.shareImage && (
-                                <p className="text-xs text-destructive">{state.errors.shareImage[0]}</p>
+                            {fieldErrors?.shareImage && (
+                                <p className="text-xs text-destructive">{fieldErrors.shareImage[0]}</p>
                             )}
                         </div>
                     </div>

@@ -9,7 +9,7 @@ import Link from "next/link"
 import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import { requireRole } from "@/lib/auth/permissions"
-import { deleteStoryAction } from "@/app/actions/story-actions"
+import { deleteStoryAction } from "@/lib/actions/story/delete-story-action"
 
 export const instant = false
 
@@ -76,7 +76,6 @@ export default async function MyStoriesPage() {
             ) : (
                 <div className="space-y-4">
                     {stories.map((story) => {
-                        const deleteWithId = deleteStoryAction.bind(null, story._id.toString())
                         const badgeClass = statusStyles[story.status] || statusStyles.draft
 
                         return (
@@ -130,7 +129,12 @@ export default async function MyStoriesPage() {
                                             Manage Chapters ({story.chaptersCount})
                                         </Link>
 
-                                        <form action={deleteWithId}>
+                                        <form action={deleteStoryAction}>
+                                            <input
+                                                type="hidden"
+                                                name="storyId"
+                                                value={story._id.toString()}
+                                            />
                                             <button
                                                 type="submit"
                                                 className="text-xs text-destructive hover:text-destructive-hover"

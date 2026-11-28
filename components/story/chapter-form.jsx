@@ -2,14 +2,16 @@
  * chapter editor form — components/story/chapter-form.jsx
  *
  * authoring form for serialized chapters.
- * connects to tiptap editor and saves encrypted manuscripts via server actions.
+ * validates input on client with zod before encrypting and saving via server actions.
  */
 
 "use client"
 
-import { useActionState, useState } from "react"
+import { useState, useTransition } from "react"
 import TiptapEditor from "@/components/blog/tiptap-editor"
-import { createChapterAction, updateChapterAction } from "@/app/actions/story-actions"
+import { chapterSchema } from "@/lib/story/validation"
+import { createChapterAction } from "@/lib/actions/story/create-chapter-action"
+import { updateChapterAction } from "@/lib/actions/story/update-chapter-action"
 
 /**
  * chapter author form component.
@@ -26,29 +28,66 @@ export default function ChapterForm({
     suggestedChapterNumber = 1,
 }) {
     const isEditing = !!chapter?._id
-    const boundAction = isEditing
-        ? updateChapterAction.bind(null, chapter._id)
-        : createChapterAction.bind(null, storyId)
-
-    const [state, formAction, isPending] = useActionState(boundAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
     const [content, setContent] = useState(chapter?.plainContent || "")
+
+    /**
+     * validates chapter fields on client with zod and saves encrypted manuscript.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = chapterSchema.safeParse({
+            title: formData.get("title"),
+            chapterNumber: Number(formData.get("chapterNumber")),
+            content,
+            isFree: formData.get("isFree") === "on",
+            status: formData.get("status") || "published",
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = isEditing
+                ? await updateChapterAction({
+                      ...parsed.data,
+                      chapterId: chapter._id,
+                  })
+                : await createChapterAction({
+                      ...parsed.data,
+                      storyId,
+                  })
+
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
 
     return (
         <form
-            action={formAction}
+            onSubmit={handleSubmit}
+            noValidate
             className="space-y-6"
         >
-            {/* hidden content payload */}
-            <input
-                type="hidden"
-                name="content"
-                value={content}
-            />
-
             {/* error notification banner */}
-            {state?.message && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -70,8 +109,8 @@ export default function ChapterForm({
                         required
                         className="w-full rounded-lg border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground focus:border-accent focus:outline-none transition-colors"
                     />
-                    {state?.errors?.chapterNumber && (
-                        <p className="text-xs text-destructive">{state.errors.chapterNumber[0]}</p>
+                    {fieldErrors?.chapterNumber && (
+                        <p className="text-xs text-destructive">{fieldErrors.chapterNumber[0]}</p>
                     )}
                 </div>
 
@@ -91,8 +130,8 @@ export default function ChapterForm({
                         required
                         className="w-full rounded-lg border border-border bg-surface px-4 py-2 text-sm font-semibold text-foreground focus:border-accent focus:outline-none transition-colors"
                     />
-                    {state?.errors?.title && (
-                        <p className="text-xs text-destructive">{state.errors.title[0]}</p>
+                    {fieldErrors?.title && (
+                        <p className="text-xs text-destructive">{fieldErrors.title[0]}</p>
                     )}
                 </div>
             </div>
@@ -106,8 +145,8 @@ export default function ChapterForm({
                     initialContent={content}
                     onChange={setContent}
                 />
-                {state?.errors?.content && (
-                    <p className="text-xs text-destructive">{state.errors.content[0]}</p>
+                {fieldErrors?.content && (
+                    <p className="text-xs text-destructive">{fieldErrors.content[0]}</p>
                 )}
             </div>
 

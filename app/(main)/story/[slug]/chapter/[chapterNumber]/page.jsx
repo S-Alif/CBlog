@@ -98,8 +98,8 @@ export default async function ChapterReaderPage({ params }) {
         notFound()
     }
 
-    /* verify reader access permissions */
-    const accessResult = checkChapterAccess({
+    /* verify reader access permissions — now async (checks db for purchases + subscription) */
+    const accessResult = await checkChapterAccess({
         chapter,
         story,
         userId: session?.userId,

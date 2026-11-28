@@ -9,7 +9,7 @@ import Link from "next/link"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
 import { requireRole } from "@/lib/auth/permissions"
-import { deleteBlogAction } from "@/app/actions/blog-actions"
+import { deleteBlogAction } from "@/lib/actions/blog/delete-blog-action"
 
 export const instant = false
 
@@ -79,7 +79,6 @@ export default async function MyBlogsPage() {
             ) : (
                 <div className="space-y-4">
                     {blogs.map((blog) => {
-                        const deleteWithId = deleteBlogAction.bind(null, blog._id.toString())
                         const badgeClass = statusStyles[blog.status] || statusStyles.draft
 
                         return (
@@ -126,7 +125,12 @@ export default async function MyBlogsPage() {
                                             Edit
                                         </Link>
 
-                                        <form action={deleteWithId}>
+                                        <form action={deleteBlogAction}>
+                                            <input
+                                                type="hidden"
+                                                name="blogId"
+                                                value={blog._id.toString()}
+                                            />
                                             <button
                                                 type="submit"
                                                 className="text-xs text-destructive hover:text-destructive-hover"

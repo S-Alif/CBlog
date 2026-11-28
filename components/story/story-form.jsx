@@ -2,13 +2,15 @@
  * story editor form — components/story/story-form.jsx
  *
  * interactive form for drafting and updating fiction stories.
- * handles genre tags, free preview options, and custom seo settings.
+ * validates input on client with zod before invoking server actions.
  */
 
 "use client"
 
-import { useActionState, useState } from "react"
-import { createStoryAction, updateStoryAction } from "@/app/actions/story-actions"
+import { useState, useTransition } from "react"
+import { storySchema } from "@/lib/story/validation"
+import { createStoryAction } from "@/lib/actions/story/create-story-action"
+import { updateStoryAction } from "@/lib/actions/story/update-story-action"
 
 /**
  * author form component for stories.
@@ -19,20 +21,67 @@ import { createStoryAction, updateStoryAction } from "@/app/actions/story-action
  */
 export default function StoryForm({ story }) {
     const isEditing = !!story?._id
-    const boundAction = isEditing ? updateStoryAction.bind(null, story._id) : createStoryAction
-    const [state, formAction, isPending] = useActionState(boundAction, undefined)
+    const [isPending, startTransition] = useTransition()
+    const [fieldErrors, setFieldErrors] = useState({})
+    const [serverState, setServerState] = useState(null)
 
     const [showSeoSettings, setShowSeoSettings] = useState(false)
 
+    /**
+     * validates story fields on client with zod and dispatches create/update action.
+     *
+     * @param {React.FormEvent<HTMLFormElement>} event — form submit event
+     */
+    function handleSubmit(event) {
+        event.preventDefault()
+        setServerState(null)
+
+        const formData = new FormData(event.currentTarget)
+        const parsed = storySchema.safeParse({
+            title: formData.get("title"),
+            synopsis: formData.get("synopsis"),
+            genres: formData.get("genres") || "",
+            isFreePreview: formData.get("isFreePreview") === "on",
+            metaTitle: formData.get("metaTitle") || "",
+            metaDescription: formData.get("metaDescription") || "",
+            shareImage: formData.get("shareImage") || "",
+            status: formData.get("status") || "draft",
+        })
+
+        if (!parsed.success) {
+            setFieldErrors(parsed.error.flatten().fieldErrors)
+            return
+        }
+
+        setFieldErrors({})
+
+        startTransition(async () => {
+            const response = isEditing
+                ? await updateStoryAction({
+                      ...parsed.data,
+                      storyId: story._id,
+                  })
+                : await createStoryAction(parsed.data)
+
+            if (response) {
+                setServerState(response)
+                if (!response.success && response.data && typeof response.data === "object") {
+                    setFieldErrors(response.data)
+                }
+            }
+        })
+    }
+
     return (
         <form
-            action={formAction}
+            onSubmit={handleSubmit}
+            noValidate
             className="space-y-6"
         >
             {/* error notification banner */}
-            {state?.message && (
+            {serverState?.message && !serverState?.success && (
                 <div className="rounded-lg bg-destructive/10 border border-destructive/20 px-4 py-3 text-sm text-destructive">
-                    {state.message}
+                    {serverState.message}
                 </div>
             )}
 
@@ -53,8 +102,8 @@ export default function StoryForm({ story }) {
                     required
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-base font-semibold text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
                 />
-                {state?.errors?.title && (
-                    <p className="text-xs text-destructive">{state.errors.title[0]}</p>
+                {fieldErrors?.title && (
+                    <p className="text-xs text-destructive">{fieldErrors.title[0]}</p>
                 )}
             </div>
 
@@ -75,8 +124,8 @@ export default function StoryForm({ story }) {
                     required
                     className="w-full rounded-lg border border-border bg-surface px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors resize-none"
                 />
-                {state?.errors?.synopsis && (
-                    <p className="text-xs text-destructive">{state.errors.synopsis[0]}</p>
+                {fieldErrors?.synopsis && (
+                    <p className="text-xs text-destructive">{fieldErrors.synopsis[0]}</p>
                 )}
             </div>
 
@@ -117,8 +166,8 @@ export default function StoryForm({ story }) {
                         </p>
                     </div>
                 </label>
-                {state?.errors?.isFreePreview && (
-                    <p className="text-xs text-destructive">{state.errors.isFreePreview[0]}</p>
+                {fieldErrors?.isFreePreview && (
+                    <p className="text-xs text-destructive">{fieldErrors.isFreePreview[0]}</p>
                 )}
             </div>
 
@@ -219,8 +268,8 @@ export default function StoryForm({ story }) {
                             <p className="text-[11px] text-muted">
                                 external image link hosted by you
                             </p>
-                            {state?.errors?.shareImage && (
-                                <p className="text-xs text-destructive">{state.errors.shareImage[0]}</p>
+                            {fieldErrors?.shareImage && (
+                                <p className="text-xs text-destructive">{fieldErrors.shareImage[0]}</p>
                             )}
                         </div>
                     </div>
