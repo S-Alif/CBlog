@@ -10,9 +10,11 @@ import { notFound } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import Chapter from "@/lib/db/models/chapter"
+import Purchase from "@/lib/db/models/purchase"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { calculateStoryPricing } from "@/lib/story/pricing"
+import StoryPurchaseBox from "@/components/story/story-purchase-box"
 
 export const instant = false
 
@@ -108,12 +110,21 @@ export default async function StoryDetailsPage({ params }) {
         .select("-content -iv -authTag")
         .sort({ chapterNumber: 1 })
 
-    /* calculate pricing details and 15% full-purchase discount */
+    /* calculate pricing details and check full-story ownership */
     const pricing = calculateStoryPricing(
         chapters,
         story.isFreePreview,
         story.discountPercent || 15
     )
+
+    const existingFullPurchase = session?.userId
+        ? await Purchase.findOne({
+              user: session.userId,
+              story: story._id,
+              purchaseType: "story",
+              status: "fulfilled",
+          }).lean()
+        : null
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-16 space-y-12">
@@ -200,75 +211,19 @@ export default async function StoryDetailsPage({ params }) {
                 </div>
             </div>
 
-            {/* pricing and purchase options banner */}
-            <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <h2 className="text-lg font-bold text-foreground">
-                                Story Access & Purchasing
-                            </h2>
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border bg-accent/10 text-accent border-accent/20">
-                                15% Full Story Discount
-                            </span>
-                        </div>
-                        <p className="text-xs text-muted">
-                            Buy once for permanent lifetime access, or read through your monthly subscription pass.
-                        </p>
-                    </div>
-
-                    {/* buy full story button */}
-                    <div className="flex items-center gap-3">
-                        <div className="text-right">
-                            {pricing.baseTotal > pricing.discountedTotal && (
-                                <span className="text-xs text-muted line-through mr-1.5">
-                                    ${pricing.baseTotal.toFixed(2)}
-                                </span>
-                            )}
-                            <span className="text-xl font-extrabold text-foreground">
-                                ${pricing.discountedTotal.toFixed(2)}
-                            </span>
-                        </div>
-
-                        <Link
-                            href={chapters[0] ? `/story/${story.slug}/chapter/${chapters[0].chapterNumber}` : `#`}
-                            className="rounded-lg bg-accent px-5 py-2.5 text-xs font-bold text-accent-foreground hover:bg-accent-hover transition-colors shadow-sm"
-                        >
-                            Start Reading
-                        </Link>
-                    </div>
-                </div>
-
-                {/* purchase terms and subscription notes */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-border text-xs">
-                    <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
-                        <span className="font-semibold text-foreground block">
-                            ✓ Lifetime Access
-                        </span>
-                        <p className="text-[11px] text-muted">
-                            Complete story purchase unlocks all {story.chaptersCount} chapters permanently.
-                        </p>
-                    </div>
-
-                    <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
-                        <span className="font-semibold text-foreground block">
-                            ✓ Monthly Purchase Cap
-                        </span>
-                        <p className="text-[11px] text-muted">
-                            Readers can fully buy a maximum of 3 stories per month.
-                        </p>
-                    </div>
-
-                    <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
-                        <span className="font-semibold text-foreground block">
-                            ✓ $3.99/mo Monthly Pass
-                        </span>
-                        <p className="text-[11px] text-muted">
-                            Subscribers get 3 story unlock slots refreshed every month.
-                        </p>
-                    </div>
-                </div>
-            </div>
+            {/* interactive pricing, coupon apply, and checkout options */}
+            <StoryPurchaseBox
+                storyId={story._id.toString()}
+                storySlug={story.slug}
+                baseTotal={pricing.baseTotal}
+                discountedTotal={pricing.discountedTotal}
+                discountPercent={pricing.discountPercent}
+                paidChaptersCount={pricing.paidChaptersCount}
+                firstChapterNumber={chapters[0]?.chapterNumber || null}
+                isLoggedIn={Boolean(session?.userId)}
+                isAuthor={isAuthor}
+                alreadyOwned={Boolean(existingFullPurchase)}
+            />
 
             {/* table of contents section */}
             <div className="space-y-4">

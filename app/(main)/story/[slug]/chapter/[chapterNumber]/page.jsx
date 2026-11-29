@@ -17,6 +17,7 @@ import { getSession } from "@/lib/auth/session"
 import { decryptStoryContent } from "@/lib/crypto/encryption"
 import { checkChapterAccess } from "@/lib/story/access"
 import { calculateStoryPricing } from "@/lib/story/pricing"
+import ChapterPurchaseActions from "@/components/story/chapter-purchase-actions"
 
 export const instant = false
 
@@ -249,21 +250,15 @@ export default async function ChapterReaderPage({ params }) {
                         </div>
                     </div>
 
-                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-                        <Link
-                            href={`/story/${story.slug}`}
-                            className="rounded-lg bg-accent px-6 py-2.5 text-xs font-bold text-accent-foreground hover:bg-accent-hover transition-colors shadow-sm"
-                        >
-                            View Story Details & Unlock
-                        </Link>
-
-                        <Link
-                            href={`/story/${story.slug}`}
-                            className="rounded-lg border border-border px-4 py-2.5 text-xs font-semibold text-foreground hover:bg-surface-hover transition-colors"
-                        >
-                            Return to Table of Contents
-                        </Link>
-                    </div>
+                    <ChapterPurchaseActions
+                        storyId={story._id.toString()}
+                        storySlug={story.slug}
+                        chapterId={chapter._id.toString()}
+                        chapterNumber={chapter.chapterNumber}
+                        chapterPrice={accessResult.chapterPrice}
+                        discountedTotal={pricing.discountedTotal}
+                        isLoggedIn={Boolean(session?.userId)}
+                    />
 
                     <p className="text-[11px] text-muted">
                         Monthly Purchase Limit: Readers can fully buy up to 3 stories per month.

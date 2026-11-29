@@ -10,10 +10,12 @@ import { notFound, redirect } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import Chapter from "@/lib/db/models/chapter"
+import Coupon from "@/lib/db/models/coupon"
 import { requireRole } from "@/lib/auth/permissions"
 import StoryForm from "@/components/story/story-form"
 import StoryPricingForm from "@/components/story/story-pricing-form"
-import { checkFreePreviewQuota } from "@/lib/story/pricing"
+import StoryCouponForm from "@/components/story/story-coupon-form"
+import { calculateStoryPricing, checkFreePreviewQuota } from "@/lib/story/pricing"
 import { deleteChapterAction } from "@/lib/actions/story/delete-chapter-action"
 
 export const instant = false
@@ -53,8 +55,27 @@ export default async function ManageStoryPage({ params }) {
         .select("-content -iv -authTag")
         .sort({ chapterNumber: 1 })
 
-    /* check author's free preview story quota */
+    /* check author's free preview story quota and load optional coupon */
     const quota = await checkFreePreviewQuota(session.userId, id)
+    const existingCoupon = await Coupon.findOne({ story: id }).lean()
+    const pricing = calculateStoryPricing(
+        chapters,
+        story.isFreePreview,
+        story.discountPercent || 15
+    )
+
+    const serializedCoupon = existingCoupon
+        ? {
+              _id: existingCoupon._id.toString(),
+              code: existingCoupon.code,
+              discountPercent: existingCoupon.discountPercent,
+              isActive: existingCoupon.isActive,
+              expiresAt: existingCoupon.expiresAt
+                  ? existingCoupon.expiresAt.toISOString()
+                  : "",
+              usedCount: existingCoupon.usedBy?.length || 0,
+          }
+        : null
 
     /* plain serialized story object for form */
     const plainStoryData = {
@@ -224,6 +245,26 @@ export default async function ManageStoryPage({ params }) {
                         story={plainStoryData}
                         chapters={chapters}
                         quota={quota}
+                    />
+                </div>
+            </div>
+
+            {/* story discount coupon section */}
+            <div className="pt-8 border-t border-border space-y-4">
+                <div>
+                    <h2 className="text-lg font-semibold text-foreground">
+                        Promotional Coupon Code
+                    </h2>
+                    <p className="text-xs text-muted">
+                        Create one discount coupon for this story. Readers can redeem it once on a full-story purchase.
+                    </p>
+                </div>
+
+                <div className="rounded-xl border border-border bg-surface p-6">
+                    <StoryCouponForm
+                        storyId={plainStoryData._id}
+                        initialCoupon={serializedCoupon}
+                        discountedStoryTotal={pricing.discountedTotal}
                     />
                 </div>
             </div>
