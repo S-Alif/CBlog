@@ -11,10 +11,12 @@ import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import Chapter from "@/lib/db/models/chapter"
 import Purchase from "@/lib/db/models/purchase"
+import Report from "@/lib/db/models/report"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { calculateStoryPricing } from "@/lib/story/pricing"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
+import ReportButton from "@/components/report/report-button"
 
 export const instant = false
 
@@ -90,19 +92,18 @@ export default async function StoryDetailsPage({ params }) {
 
     const session = await getSession()
     const isAuthor = session?.userId === story.author?._id?.toString()
-    const isStaff = ["admin", "moderator", "editor"].includes(session?.role)
 
-    /* unpublished drafts can only be previewed by author or staff */
-    if (story.status !== "published" && !isAuthor && !isStaff) {
+    /* unpublished or removed stories cannot be previewed by non-authors to protect writer ip */
+    if (story.status !== "published" && !isAuthor) {
         notFound()
     }
 
     /* increment views count */
     await Story.findByIdAndUpdate(story._id, { $inc: { viewsCount: 1 } })
 
-    /* fetch published chapters */
+    /* fetch published chapters (author can also see drafts) */
     const chapterQuery = { story: story._id }
-    if (!isAuthor && !isStaff) {
+    if (!isAuthor) {
         chapterQuery.status = "published"
     }
 
@@ -124,6 +125,14 @@ export default async function StoryDetailsPage({ params }) {
               purchaseType: "story",
               status: "fulfilled",
           }).lean()
+        : null
+
+    const existingReport = session?.userId && story.status === "published" && !isAuthor
+        ? await Report.exists({
+              targetType: "story",
+              targetId: story._id,
+              reporter: session.userId,
+          })
         : null
 
     return (
@@ -288,6 +297,20 @@ export default async function StoryDetailsPage({ params }) {
                     </div>
                 )}
             </div>
+
+            {/* report story control */}
+            {story.status === "published" && (
+                <div className="pt-4 border-t border-border">
+                    <ReportButton
+                        targetType="story"
+                        targetId={story._id.toString()}
+                        redirectSlugPath={`/story/${story.slug}`}
+                        isLoggedIn={Boolean(session?.userId)}
+                        isAuthor={isAuthor}
+                        alreadyReported={Boolean(existingReport)}
+                    />
+                </div>
+            )}
         </div>
     )
 }

@@ -10,8 +10,10 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
+import Report from "@/lib/db/models/report"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
+import ReportButton from "@/components/report/report-button"
 
 export const instant = false
 
@@ -98,6 +100,15 @@ export default async function BlogReaderPage({ params }) {
 
     /* increment view count asynchronously */
     await Blog.findByIdAndUpdate(blog._id, { $inc: { viewsCount: 1 } })
+
+    /* check if active user already reported this blog */
+    const existingReport = session?.userId && blog.status === "published" && !isAuthor
+        ? await Report.exists({
+              targetType: "blog",
+              targetId: blog._id,
+              reporter: session.userId,
+          })
+        : null
 
     /* formatted publication date */
     const publishedDate = blog.publishedAt
@@ -231,6 +242,20 @@ export default async function BlogReaderPage({ params }) {
                         View Profile
                     </Link>
                 </div>
+
+                {/* report blog control */}
+                {blog.status === "published" && (
+                    <div className="pt-4">
+                        <ReportButton
+                            targetType="blog"
+                            targetId={blog._id.toString()}
+                            redirectSlugPath={`/blog/${blog.slug}`}
+                            isLoggedIn={Boolean(session?.userId)}
+                            isAuthor={isAuthor}
+                            alreadyReported={Boolean(existingReport)}
+                        />
+                    </div>
+                )}
             </footer>
         </article>
     )

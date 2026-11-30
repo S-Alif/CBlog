@@ -51,6 +51,12 @@ export default async function AdminLayout({ children }) {
                         >
                             Blog Moderation
                         </Link>
+                        <Link
+                            href="/admin/reports"
+                            className="text-foreground hover:text-accent transition-colors"
+                        >
+                            Reported Content
+                        </Link>
                     </nav>
                 </div>
 

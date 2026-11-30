@@ -92,10 +92,9 @@ export default async function ChapterReaderPage({ params }) {
 
     const session = await getSession()
     const isAuthor = session?.userId === story.author?._id?.toString()
-    const isStaff = ["admin", "moderator", "editor"].includes(session?.role)
 
-    /* unpublished chapters only previewable by author or staff */
-    if (chapter.status !== "published" && !isAuthor && !isStaff) {
+    /* unpublished stories/chapters remain private to the author until published */
+    if ((story.status !== "published" || chapter.status !== "published") && !isAuthor) {
         notFound()
     }
 
