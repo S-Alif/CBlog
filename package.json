@@ -2,11 +2,14 @@
   "name": "storyblogs",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed": "node --env-file-if-exists=.env.local --conditions=react-server --import ./scripts/seed-loader.js scripts/seed.js",
+    "stripe:listen": "stripe listen --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.payment_failed --forward-to localhost:3000/api/stripe/webhook"
   },
   "dependencies": {
     "@tiptap/extension-image": "^3.35.0",

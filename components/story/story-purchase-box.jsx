@@ -13,6 +13,7 @@ import { useState, useTransition } from "react"
 import { validateCouponSchema } from "@/lib/stripe/validation"
 import { validateCouponAction } from "@/lib/actions/stripe/validate-coupon-action"
 import { purchaseStoryAction } from "@/lib/actions/stripe/purchase-story-action"
+import UnlockSlotButton from "@/components/story/unlock-slot-button"
 
 /**
  * interactive full-story checkout card with live coupon support.
@@ -29,6 +30,7 @@ import { purchaseStoryAction } from "@/lib/actions/stripe/purchase-story-action"
  * @param {boolean} props.isAuthor — whether current user owns the story
  * @param {boolean} props.alreadyOwned — whether reader already purchased full story
  * @param {boolean} [props.isPlatformStory=false] — whether story is platform-owned
+ * @param {Object|null} [props.subscriptionStatus=null] — active pass summary and slot state
  * @returns {JSX.Element} story purchase and coupon box
  */
 export default function StoryPurchaseBox({
@@ -43,6 +45,7 @@ export default function StoryPurchaseBox({
     isAuthor,
     alreadyOwned,
     isPlatformStory = false,
+    subscriptionStatus = null,
 }) {
     const [isCouponPending, startCouponTransition] = useTransition()
     const [isBuyPending, startBuyTransition] = useTransition()
@@ -178,16 +181,27 @@ export default function StoryPurchaseBox({
                             Sign In to Buy (${finalTotal.toFixed(2)})
                         </Link>
                     ) : (
-                        <button
-                            type="button"
-                            disabled={isBuyPending}
-                            onClick={handleBuyStory}
-                            className="rounded-lg bg-accent px-5 py-2.5 text-xs font-bold text-accent-foreground hover:bg-accent-hover transition-colors shadow-sm disabled:opacity-50"
-                        >
-                            {isBuyPending
-                                ? "Redirecting to Checkout..."
-                                : `Buy Complete Story ($${finalTotal.toFixed(2)})`}
-                        </button>
+                        <>
+                            {!isPlatformStory && subscriptionStatus?.hasActivePass && (
+                                <UnlockSlotButton
+                                    storyId={storyId}
+                                    slotsRemaining={subscriptionStatus.slotsRemaining}
+                                    disabled={isBuyPending}
+                                    onError={setPurchaseError}
+                                />
+                            )}
+
+                            <button
+                                type="button"
+                                disabled={isBuyPending}
+                                onClick={handleBuyStory}
+                                className="rounded-lg bg-accent px-5 py-2.5 text-xs font-bold text-accent-foreground hover:bg-accent-hover transition-colors shadow-sm disabled:opacity-50"
+                            >
+                                {isBuyPending
+                                    ? "Redirecting to Checkout..."
+                                    : `Buy Complete Story ($${finalTotal.toFixed(2)})`}
+                            </button>
+                        </>
                     )}
 
                     {hasPaidChapters && !isAuthor && !alreadyOwned && firstChapterNumber && (

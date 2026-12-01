@@ -17,6 +17,7 @@ import { getSession } from "@/lib/auth/session"
 import { decryptStoryContent } from "@/lib/crypto/encryption"
 import { checkChapterAccess } from "@/lib/story/access"
 import { calculateStoryPricing } from "@/lib/story/pricing"
+import { getStorySubscriptionStatus } from "@/lib/story/library"
 import ChapterPurchaseActions from "@/components/story/chapter-purchase-actions"
 
 export const instant = false
@@ -99,12 +100,17 @@ export default async function ChapterReaderPage({ params }) {
     }
 
     /* verify reader access permissions — now async (checks db for purchases + subscription) */
-    const accessResult = await checkChapterAccess({
-        chapter,
-        story,
-        userId: session?.userId,
-        userRoles: session?.roles || session?.role,
-    })
+    const [accessResult, subscriptionStatus] = await Promise.all([
+        checkChapterAccess({
+            chapter,
+            story,
+            userId: session?.userId,
+            userRoles: session?.roles || session?.role,
+        }),
+        session?.userId
+            ? getStorySubscriptionStatus(session.userId, story._id.toString())
+            : null,
+    ])
 
     /* fetch sibling chapters for navigation and pricing estimate */
     const allChapters = await Chapter.find({
@@ -275,6 +281,8 @@ export default async function ChapterReaderPage({ params }) {
                         chapterPrice={accessResult.chapterPrice}
                         discountedTotal={pricing.discountedTotal}
                         isLoggedIn={Boolean(session?.userId)}
+                        isPlatformStory={Boolean(story.isPlatformStory)}
+                        subscriptionStatus={subscriptionStatus}
                     />
 
                     <p className="text-[11px] text-muted">

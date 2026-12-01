@@ -11,6 +11,7 @@ import Link from "next/link"
 import { useState, useTransition } from "react"
 import { purchaseChapterAction } from "@/lib/actions/stripe/purchase-chapter-action"
 import { purchaseStoryAction } from "@/lib/actions/stripe/purchase-story-action"
+import UnlockSlotButton from "@/components/story/unlock-slot-button"
 
 /**
  * paywall checkout action buttons for locked chapters.
@@ -23,6 +24,8 @@ import { purchaseStoryAction } from "@/lib/actions/stripe/purchase-story-action"
  * @param {number} props.chapterPrice — single chapter price in usd
  * @param {number} props.discountedTotal — discounted complete story price
  * @param {boolean} props.isLoggedIn — whether reader is signed in
+ * @param {boolean} [props.isPlatformStory=false] — whether story is platform-owned
+ * @param {Object|null} [props.subscriptionStatus=null] — active pass summary and slot state
  * @returns {JSX.Element} chapter and full story checkout controls
  */
 export default function ChapterPurchaseActions({
@@ -33,6 +36,8 @@ export default function ChapterPurchaseActions({
     chapterPrice,
     discountedTotal,
     isLoggedIn,
+    isPlatformStory = false,
+    subscriptionStatus = null,
 }) {
     const [isChapterPending, startChapterTransition] = useTransition()
     const [isStoryPending, startStoryTransition] = useTransition()
@@ -85,6 +90,15 @@ export default function ChapterPurchaseActions({
                     </Link>
                 ) : (
                     <>
+                        {!isPlatformStory && subscriptionStatus?.hasActivePass && (
+                            <UnlockSlotButton
+                                storyId={storyId}
+                                slotsRemaining={subscriptionStatus.slotsRemaining}
+                                disabled={isChapterPending || isStoryPending}
+                                onError={setErrorMessage}
+                            />
+                        )}
+
                         <button
                             type="button"
                             disabled={isChapterPending || isStoryPending}

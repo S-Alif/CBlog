@@ -13,6 +13,8 @@ import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { ROLE_BADGE_STYLES, ROLE_LABELS, ROLES } from "@/lib/constants/roles"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
+import { getUserLibrary } from "@/lib/story/library"
+import PurchasedLibrarySection from "@/components/story/purchased-library-section"
 
 /* disable instant navigation prerender check for dynamic database lookup */
 export const instant = false
@@ -77,6 +79,7 @@ export default async function ProfilePage({ params }) {
     /* check if active viewer owns this profile */
     const session = await getSession()
     const isOwner = session?.userId === user._id.toString()
+    const ownerLibrary = isOwner ? await getUserLibrary(user._id.toString()) : null
 
     /* format join timestamp */
     const formattedJoinDate = new Date(user.createdAt).toLocaleDateString("en-US", {
@@ -215,6 +218,25 @@ export default async function ProfilePage({ params }) {
                     </div>
                 )}
             </div>
+
+            {/* private purchased library visible only to profile owner */}
+            {isOwner && ownerLibrary && (
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between border-b border-border pb-3">
+                        <h2 className="text-sm font-semibold text-foreground">
+                            My Purchased Library ({ownerLibrary.totalUnlockedCount})
+                        </h2>
+                        <span className="text-xs text-muted">
+                            Private to you
+                        </span>
+                    </div>
+
+                    <PurchasedLibrarySection
+                        library={ownerLibrary}
+                        emptyMessage="Stories and chapters you purchase will appear in your library."
+                    />
+                </div>
+            )}
 
             {/* published content tabs section */}
             <div className="space-y-6">

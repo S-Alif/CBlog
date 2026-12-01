@@ -23,10 +23,50 @@ A platform for bloggers and storytellers. Write blogs for free, publish serializ
    ```bash
    cp .env.example .env.local
    ```
-4. Start the development server:
+4. Seed onboarding & test accounts (development only):
+   ```bash
+   npm run seed -- --reset
+   ```
+   To upsert without wiping existing data:
+   ```bash
+   npm run seed
+   ```
+5. Start the development server:
    ```bash
    npm run dev
    ```
+
+## Stripe Webhooks (Local Development)
+
+Run the Stripe CLI listener in a second terminal while `npm run dev` is running:
+
+```bash
+npm run stripe:listen
+```
+
+Or run the raw command directly:
+
+```bash
+stripe listen --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.payment_failed --forward-to localhost:3000/api/stripe/webhook
+```
+
+First-time setup checklist:
+1. Authenticate once with Stripe CLI:
+   ```bash
+   stripe login
+   ```
+2. Start forwarding webhooks with `npm run stripe:listen` and copy the printed signing secret (`whsec_...`).
+3. Put that secret in `.env.local`:
+   ```env
+   STRIPE_WEBHOOK_SECRET=whsec_your_secret_here
+   ```
+4. Restart `npm run dev` so Next.js picks up the updated `.env.local` secret.
+5. (Optional) Send a synthetic test event:
+   ```bash
+   stripe trigger checkout.session.completed
+   ```
+
+> **Note:** Returning to `/purchase/success` or `/subscribe/success` also verifies `session_id` directly with Stripe as a fallback if the local webhook listener is stopped.
 
 ## Project Structure
 

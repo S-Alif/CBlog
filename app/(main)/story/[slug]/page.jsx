@@ -15,6 +15,7 @@ import Report from "@/lib/db/models/report"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { calculateStoryPricing } from "@/lib/story/pricing"
+import { getStorySubscriptionStatus } from "@/lib/story/library"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
 import ReportButton from "@/components/report/report-button"
 
@@ -119,22 +120,26 @@ export default async function StoryDetailsPage({ params }) {
         story.isPlatformStory
     )
 
-    const existingFullPurchase = session?.userId
-        ? await Purchase.findOne({
-              user: session.userId,
-              story: story._id,
-              purchaseType: "story",
-              status: "fulfilled",
-          }).lean()
-        : null
-
-    const existingReport = session?.userId && story.status === "published" && !isAuthor
-        ? await Report.exists({
-              targetType: "story",
-              targetId: story._id,
-              reporter: session.userId,
-          })
-        : null
+    const [existingFullPurchase, subscriptionStatus, existingReport] = await Promise.all([
+        session?.userId
+            ? Purchase.findOne({
+                  user: session.userId,
+                  story: story._id,
+                  purchaseType: "story",
+                  status: "fulfilled",
+              }).lean()
+            : null,
+        session?.userId
+            ? getStorySubscriptionStatus(session.userId, story._id.toString())
+            : null,
+        session?.userId && story.status === "published" && !isAuthor
+            ? Report.exists({
+                  targetType: "story",
+                  targetId: story._id,
+                  reporter: session.userId,
+              })
+            : null,
+    ])
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-16 space-y-12">
@@ -246,6 +251,7 @@ export default async function StoryDetailsPage({ params }) {
                 isAuthor={isAuthor}
                 alreadyOwned={Boolean(existingFullPurchase)}
                 isPlatformStory={Boolean(story.isPlatformStory)}
+                subscriptionStatus={subscriptionStatus}
             />
 
             {/* table of contents section */}

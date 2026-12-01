@@ -9,92 +9,11 @@ import { headers } from "next/headers"
 import { getStripe } from "@/lib/stripe/client"
 import { getStripeEnv } from "@/lib/constants/server-env"
 import connectToDatabase from "@/lib/db/connect"
-import Purchase from "@/lib/db/models/purchase"
 import Subscription from "@/lib/db/models/subscription"
-import Coupon from "@/lib/db/models/coupon"
-import Chapter from "@/lib/db/models/chapter"
-
-/**
- * fulfills a completed story purchase.
- *
- * @param {Object} session — stripe checkout session object
- */
-async function handleStoryPurchase(session) {
-    const { purchaseId, couponCode, userId, storyId } = session.metadata
-
-    if (!purchaseId) return
-
-    const paymentIntentId = session.payment_intent
-
-    /* update the pending purchase record with real stripe ids */
-    await Purchase.findByIdAndUpdate(purchaseId, {
-        status: "fulfilled",
-        stripePaymentIntentId: paymentIntentId || `pi_${purchaseId}`,
-        stripeSessionId: session.id,
-    })
-
-    /* mark coupon as used by this reader */
-    if (couponCode && userId) {
-        await Coupon.findOneAndUpdate(
-            {
-                code: couponCode,
-                story: storyId,
-            },
-            {
-                $addToSet: { usedBy: userId },
-            }
-        )
-    }
-}
-
-/**
- * fulfills a completed chapter purchase.
- *
- * @param {Object} session — stripe checkout session object
- */
-async function handleChapterPurchase(session) {
-    const { purchaseId } = session.metadata
-
-    if (!purchaseId) return
-
-    const paymentIntentId = session.payment_intent
-
-    await Purchase.findByIdAndUpdate(purchaseId, {
-        status: "fulfilled",
-        stripePaymentIntentId: paymentIntentId || `pi_${purchaseId}`,
-        stripeSessionId: session.id,
-    })
-}
-
-/**
- * creates or activates a subscription record after successful stripe signup.
- *
- * @param {Object} session — stripe checkout session object
- * @param {Stripe} stripe — stripe client instance
- */
-async function handleSubscriptionCreated(session, stripe) {
-    const { userId } = session.metadata
-
-    if (!userId || !session.subscription) return
-
-    const stripeSubscription = await stripe.subscriptions.retrieve(session.subscription)
-
-    await Subscription.findOneAndUpdate(
-        { user: userId },
-        {
-            user: userId,
-            stripeSubscriptionId: stripeSubscription.id,
-            stripeCustomerId: stripeSubscription.customer,
-            status: stripeSubscription.status,
-            currentPeriodStart: new Date(stripeSubscription.current_period_start * 1000),
-            currentPeriodEnd: new Date(stripeSubscription.current_period_end * 1000),
-            slotsUsedThisPeriod: 0,
-            slotEntries: [],
-            cancelAtPeriodEnd: stripeSubscription.cancel_at_period_end,
-        },
-        { upsert: true, new: true }
-    )
-}
+import {
+    fulfillPurchaseFromSession,
+    fulfillSubscriptionFromSession,
+} from "@/lib/stripe/fulfillment"
 
 /**
  * syncs subscription state changes (renewals, cancellations, failures).
@@ -167,12 +86,10 @@ export async function POST(req) {
 
                 const { type } = session.metadata || {}
 
-                if (type === "story_purchase") {
-                    await handleStoryPurchase(session)
-                } else if (type === "chapter_purchase") {
-                    await handleChapterPurchase(session)
+                if (type === "story_purchase" || type === "chapter_purchase") {
+                    await fulfillPurchaseFromSession(session)
                 } else if (type === "subscription") {
-                    await handleSubscriptionCreated(session, stripe)
+                    await fulfillSubscriptionFromSession(session, stripe)
                 }
 
                 break
