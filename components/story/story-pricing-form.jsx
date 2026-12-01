@@ -29,8 +29,9 @@ export default function StoryPricingForm({
     const [fieldErrors, setFieldErrors] = useState({})
     const [serverState, setServerState] = useState(null)
 
+    const isPlatformStory = Boolean(story.isPlatformStory)
     const [isFreePreview, setIsFreePreview] = useState(story.isFreePreview || false)
-    const [chapterPrice, setChapterPrice] = useState(0.50)
+    const [chapterPrice, setChapterPrice] = useState(isPlatformStory ? 0.35 : 0.50)
     const [discountPercent, setDiscountPercent] = useState(story.discountPercent || 15)
 
     /* calculate live revenue estimate */
@@ -38,8 +39,8 @@ export default function StoryPricingForm({
     const paidChaptersCount = isFreePreview ? Math.max(0, totalChapters - 1) : totalChapters
     const estimatedSum = paidChaptersCount * chapterPrice
     const discountedTotal = Number((estimatedSum * (1 - discountPercent / 100)).toFixed(2))
-    const writerShare70 = Number((discountedTotal * 0.70).toFixed(2))
-    const platformShare30 = Number((discountedTotal * 0.30).toFixed(2))
+    const writerShare70 = isPlatformStory ? 0 : Number((discountedTotal * 0.70).toFixed(2))
+    const platformShare30 = isPlatformStory ? discountedTotal : Number((discountedTotal * 0.30).toFixed(2))
 
     /**
      * validates pricing inputs on client with zod and updates story pricing.
@@ -152,7 +153,7 @@ export default function StoryPricingForm({
                             name="defaultChapterPrice"
                             type="number"
                             step="0.05"
-                            min="0.25"
+                            min="0.15"
                             max="5.00"
                             value={chapterPrice}
                             onChange={(e) => setChapterPrice(Number(e.target.value) || 0)}
@@ -163,7 +164,9 @@ export default function StoryPricingForm({
                         <p className="text-xs text-destructive">{fieldErrors.defaultChapterPrice[0]}</p>
                     )}
                     <p className="text-[10px] text-muted">
-                        recommended: $0.49 – $0.99 per chapter
+                        {isPlatformStory
+                            ? "platform originals are priced slightly lower (recommended: $0.25 – $0.45)"
+                            : "recommended: $0.49 – $0.99 per chapter"}
                     </p>
                 </div>
 
@@ -238,7 +241,7 @@ export default function StoryPricingForm({
 
                     <div className="rounded-lg bg-success/10 border border-success/20 p-2.5 space-y-0.5">
                         <span className="text-[10px] text-success block font-medium">
-                            Author Earns (70%)
+                            {isPlatformStory ? "Author Earns (0%)" : "Author Earns (70%)"}
                         </span>
                         <span className="text-sm font-bold text-success">
                             ${writerShare70.toFixed(2)}
@@ -247,7 +250,7 @@ export default function StoryPricingForm({
 
                     <div className="rounded-lg bg-surface-hover/50 p-2.5 space-y-0.5">
                         <span className="text-[10px] text-muted block">
-                            Platform (30%)
+                            {isPlatformStory ? "Platform (100%)" : "Platform (30%)"}
                         </span>
                         <span className="text-sm font-bold text-muted">
                             ${platformShare30.toFixed(2)}

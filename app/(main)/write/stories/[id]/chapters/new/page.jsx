@@ -9,7 +9,8 @@ import { notFound, redirect } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import Chapter from "@/lib/db/models/chapter"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS, ROLES, hasAnyRole } from "@/lib/constants/roles"
 import ChapterForm from "@/components/story/chapter-form"
 
 export const instant = false
@@ -27,7 +28,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} add chapter view
  */
 export default async function AddChapterPage({ params }) {
-    const session = await requireRole(["writer", "admin"])
+    const session = await requirePermission(PERMISSIONS.WRITE_STORY)
     const { id } = await params
 
     await connectToDatabase()
@@ -38,7 +39,7 @@ export default async function AddChapterPage({ params }) {
     }
 
     const isAuthor = story.author.toString() === session.userId
-    const isAdmin = session.role === "admin"
+    const isAdmin = hasAnyRole(session.roles, [ROLES.ADMIN])
 
     if (!isAuthor && !isAdmin) {
         redirect("/unauthorized")

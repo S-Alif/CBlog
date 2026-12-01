@@ -103,7 +103,7 @@ export default async function ChapterReaderPage({ params }) {
         chapter,
         story,
         userId: session?.userId,
-        userRole: session?.role,
+        userRoles: session?.roles || session?.role,
     })
 
     /* fetch sibling chapters for navigation and pricing estimate */
@@ -115,7 +115,8 @@ export default async function ChapterReaderPage({ params }) {
     const pricing = calculateStoryPricing(
         allChapters,
         story.isFreePreview,
-        story.discountPercent || 15
+        story.discountPercent || 15,
+        story.isPlatformStory
     )
 
     /* decrypt content on server only if reader has access */
@@ -168,6 +169,21 @@ export default async function ChapterReaderPage({ params }) {
 
             {/* chapter title header */}
             <header className="space-y-3 text-center pt-4">
+                {(story.isPlatformStory || story.isFeatured) && (
+                    <div className="flex items-center justify-center gap-2">
+                        {story.isPlatformStory && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning/10 text-warning border border-warning/30">
+                                StoryBlogs Original
+                            </span>
+                        )}
+                        {story.isFeatured && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent/15 text-accent border border-accent/30">
+                                ★ Platform Pick
+                            </span>
+                        )}
+                    </div>
+                )}
+
                 <p className="text-xs uppercase tracking-widest text-accent font-semibold">
                     Chapter {chapter.chapterNumber}
                 </p>
@@ -206,7 +222,9 @@ export default async function ChapterReaderPage({ params }) {
                             Unlock This Chapter or the Complete Story
                         </h2>
                         <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">
-                            Support {story.author?.name} and keep reading. Buying the complete story gives you lifetime access with a 15% discount.
+                            {story.isPlatformStory
+                                ? "This StoryBlogs Original is preview-only with a monthly subscription. Purchase this chapter or the complete story for full access."
+                                : `Support ${story.author?.name} and keep reading. Buying the complete story gives you lifetime access with a 15% discount.`}
                         </p>
                     </div>
 

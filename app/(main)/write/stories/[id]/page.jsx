@@ -11,7 +11,8 @@ import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import Chapter from "@/lib/db/models/chapter"
 import Coupon from "@/lib/db/models/coupon"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS, ROLES, hasAnyRole, hasPermission } from "@/lib/constants/roles"
 import StoryForm from "@/components/story/story-form"
 import StoryPricingForm from "@/components/story/story-pricing-form"
 import StoryCouponForm from "@/components/story/story-coupon-form"
@@ -33,7 +34,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} story management view
  */
 export default async function ManageStoryPage({ params }) {
-    const session = await requireRole(["writer", "admin"])
+    const session = await requirePermission(PERMISSIONS.WRITE_STORY)
     const { id } = await params
 
     await connectToDatabase()
@@ -44,7 +45,8 @@ export default async function ManageStoryPage({ params }) {
     }
 
     const isAuthor = story.author.toString() === session.userId
-    const isAdmin = session.role === "admin"
+    const isAdmin = hasAnyRole(session.roles, [ROLES.ADMIN])
+    const canCurate = hasPermission(session.roles, PERMISSIONS.PUBLISH_PLATFORM_STORY)
 
     if (!isAuthor && !isAdmin) {
         redirect("/unauthorized")
@@ -61,7 +63,8 @@ export default async function ManageStoryPage({ params }) {
     const pricing = calculateStoryPricing(
         chapters,
         story.isFreePreview,
-        story.discountPercent || 15
+        story.discountPercent || 15,
+        story.isPlatformStory
     )
 
     const serializedCoupon = existingCoupon
@@ -84,6 +87,8 @@ export default async function ManageStoryPage({ params }) {
         synopsis: story.synopsis,
         genres: story.genres,
         isFreePreview: story.isFreePreview,
+        isPlatformStory: Boolean(story.isPlatformStory),
+        isFeatured: Boolean(story.isFeatured),
         discountPercent: story.discountPercent || 15,
         status: story.status,
         seo: {
@@ -281,7 +286,11 @@ export default async function ManageStoryPage({ params }) {
                 </div>
 
                 <div className="rounded-xl border border-border bg-surface p-6">
-                    <StoryForm story={plainStoryData} />
+                    <StoryForm
+                        story={plainStoryData}
+                        isAdmin={isAdmin}
+                        canCurate={canCurate}
+                    />
                 </div>
             </div>
         </div>

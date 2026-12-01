@@ -6,7 +6,8 @@
  */
 
 import Link from "next/link"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS, ROLES, hasAnyRole, hasPermission } from "@/lib/constants/roles"
 import StoryForm from "@/components/story/story-form"
 
 export const instant = false
@@ -22,7 +23,9 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} new story page
  */
 export default async function NewStoryPage() {
-    await requireRole(["writer", "admin"])
+    const session = await requirePermission(PERMISSIONS.WRITE_STORY)
+    const isAdmin = hasAnyRole(session.roles, [ROLES.ADMIN])
+    const canCurate = hasPermission(session.roles, PERMISSIONS.PUBLISH_PLATFORM_STORY)
 
     return (
         <div className="max-w-3xl mx-auto px-4 py-12 space-y-8">
@@ -46,7 +49,10 @@ export default async function NewStoryPage() {
             </div>
 
             {/* story details form */}
-            <StoryForm />
+            <StoryForm
+                isAdmin={isAdmin}
+                canCurate={canCurate}
+            />
         </div>
     )
 }

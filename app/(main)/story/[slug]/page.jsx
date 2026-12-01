@@ -84,7 +84,7 @@ export default async function StoryDetailsPage({ params }) {
     const { slug } = await params
 
     await connectToDatabase()
-    const story = await Story.findOne({ slug }).populate("author", "name username bio avatar role")
+    const story = await Story.findOne({ slug }).populate("author", "name username bio avatar")
 
     if (!story) {
         notFound()
@@ -115,7 +115,8 @@ export default async function StoryDetailsPage({ params }) {
     const pricing = calculateStoryPricing(
         chapters,
         story.isFreePreview,
-        story.discountPercent || 15
+        story.discountPercent || 15,
+        story.isPlatformStory
     )
 
     const existingFullPurchase = session?.userId
@@ -142,6 +143,18 @@ export default async function StoryDetailsPage({ params }) {
                 <div className="space-y-4">
                     {/* genre tags and status badges */}
                     <div className="flex flex-wrap items-center gap-2">
+                        {story.isPlatformStory && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30">
+                                StoryBlogs Original
+                            </span>
+                        )}
+
+                        {story.isFeatured && (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/15 text-accent border border-accent/30">
+                                ★ Platform Pick
+                            </span>
+                        )}
+
                         {story.genres?.map((genre) => (
                             <span
                                 key={genre}
@@ -232,6 +245,7 @@ export default async function StoryDetailsPage({ params }) {
                 isLoggedIn={Boolean(session?.userId)}
                 isAuthor={isAuthor}
                 alreadyOwned={Boolean(existingFullPurchase)}
+                isPlatformStory={Boolean(story.isPlatformStory)}
             />
 
             {/* table of contents section */}

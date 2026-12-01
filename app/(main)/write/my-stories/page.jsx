@@ -8,7 +8,8 @@
 import Link from "next/link"
 import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS } from "@/lib/constants/roles"
 import { deleteStoryAction } from "@/lib/actions/story/delete-story-action"
 
 export const instant = false
@@ -24,7 +25,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} author stories list
  */
 export default async function MyStoriesPage() {
-    const session = await requireRole(["writer", "admin"])
+    const session = await requirePermission(PERMISSIONS.WRITE_STORY)
 
     await connectToDatabase()
     const stories = await Story.find({ author: session.userId }).sort({ updatedAt: -1 })

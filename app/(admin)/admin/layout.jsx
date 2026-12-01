@@ -1,12 +1,21 @@
 /**
  * staff hub layout — app/(admin)/admin/layout.jsx
  *
- * layout wrapper for staff management pages (admin, moderator, editor).
- * enforces staff role clearance and provides staff navigation bar.
+ * layout wrapper for operations staff pages.
+ * verifies live staff role clearance and shows navigation tabs by permission.
  */
 
 import Link from "next/link"
 import { requireRole, getCurrentUser } from "@/lib/auth/permissions"
+import { serializeUserRoles } from "@/lib/auth/role-mapper"
+import {
+    PERMISSIONS,
+    ROLE_BADGE_STYLES,
+    ROLE_LABELS,
+    STAFF_ROLES,
+    hasPermission,
+} from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 
 export const instant = false
 
@@ -18,17 +27,23 @@ export const instant = false
  * @returns {Promise<JSX.Element>} staff layout
  */
 export default async function AdminLayout({ children }) {
-    const session = await requireRole(["admin", "moderator", "editor"])
+    const session = await requireRole(STAFF_ROLES)
     const currentUser = await getCurrentUser()
+    const { roles: liveRoles, primaryRole } = currentUser
+        ? serializeUserRoles(currentUser)
+        : {
+            roles: session.roles,
+            primaryRole: session.role,
+        }
 
-    /* role badge styling lookup */
-    const roleBadges = {
-        admin: "bg-destructive/10 text-destructive border-destructive/20",
-        moderator: "bg-warning/10 text-warning border-warning/20",
-        editor: "bg-accent/10 text-accent border-accent/20",
-    }
-
-    const currentBadge = roleBadges[session.role] || roleBadges.editor
+    const currentBadge = ROLE_BADGE_STYLES[primaryRole] || ROLE_BADGE_STYLES.editor
+    const canModerateBlogs =
+        hasPermission(liveRoles, PERMISSIONS.SUGGEST_BLOG_EDIT) ||
+        hasPermission(liveRoles, PERMISSIONS.MODERATE_BLOG_QUEUE)
+    const canReviewReports = hasPermission(liveRoles, PERMISSIONS.REVIEW_REPORTED_CONTENT)
+    const canCurateStories =
+        hasPermission(liveRoles, PERMISSIONS.PUBLISH_PLATFORM_STORY) ||
+        hasPermission(liveRoles, PERMISSIONS.FEATURE_STORY)
 
     return (
         <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -43,20 +58,32 @@ export default async function AdminLayout({ children }) {
                         </span>
                     </div>
 
-                    {/* navigation tabs */}
+                    {/* permission-gated navigation tabs */}
                     <nav className="flex items-center gap-4 text-xs font-medium">
-                        <Link
-                            href="/admin/moderation"
-                            className="text-foreground hover:text-accent transition-colors"
-                        >
-                            Blog Moderation
-                        </Link>
-                        <Link
-                            href="/admin/reports"
-                            className="text-foreground hover:text-accent transition-colors"
-                        >
-                            Reported Content
-                        </Link>
+                        {canModerateBlogs && (
+                            <Link
+                                href={ROUTES.ADMIN_MODERATION}
+                                className="text-foreground hover:text-accent transition-colors"
+                            >
+                                Blog Moderation
+                            </Link>
+                        )}
+                        {canReviewReports && (
+                            <Link
+                                href={ROUTES.ADMIN_REPORTS}
+                                className="text-foreground hover:text-accent transition-colors"
+                            >
+                                Reported Content
+                            </Link>
+                        )}
+                        {canCurateStories && (
+                            <Link
+                                href={ROUTES.ADMIN_STORIES}
+                                className="text-foreground hover:text-accent transition-colors"
+                            >
+                                Platform & Picks
+                            </Link>
+                        )}
                     </nav>
                 </div>
 
@@ -67,13 +94,13 @@ export default async function AdminLayout({ children }) {
                             {currentUser?.name || "Staff Member"}
                         </span>
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border uppercase tracking-wider ${currentBadge}`}>
-                            {session.role}
+                            {ROLE_LABELS[primaryRole] || primaryRole}
                         </span>
                     </div>
 
                     {/* return to main site */}
                     <Link
-                        href="/"
+                        href={ROUTES.HOME}
                         className="text-xs text-muted hover:text-foreground transition-colors border-l border-border pl-4"
                     >
                         Exit to Site ↗

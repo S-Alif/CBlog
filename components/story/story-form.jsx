@@ -17,9 +17,16 @@ import { updateStoryAction } from "@/lib/actions/story/update-story-action"
  *
  * @param {Object} props — component props
  * @param {Object} [props.story] — existing story data if editing
+ * @param {boolean} [props.isAdmin=false] — whether current user is an administrator
+ * @param {boolean} [props.canCurate=false] — whether current user can publish platform originals or feature stories
  * @returns {JSX.Element} story edit form
  */
-export default function StoryForm({ story }) {
+export default function StoryForm({
+    story,
+    isAdmin = false,
+    canCurate = false,
+}) {
+    const allowCuration = canCurate || isAdmin
     const isEditing = !!story?._id
     const [isPending, startTransition] = useTransition()
     const [fieldErrors, setFieldErrors] = useState({})
@@ -42,6 +49,8 @@ export default function StoryForm({ story }) {
             synopsis: formData.get("synopsis"),
             genres: formData.get("genres") || "",
             isFreePreview: formData.get("isFreePreview") === "on",
+            isPlatformStory: isAdmin ? formData.get("isPlatformStory") === "on" : false,
+            isFeatured: isAdmin ? formData.get("isFeatured") === "on" : false,
             metaTitle: formData.get("metaTitle") || "",
             metaDescription: formData.get("metaDescription") || "",
             shareImage: formData.get("shareImage") || "",
@@ -200,6 +209,49 @@ export default function StoryForm({ story }) {
                     </label>
                 </div>
             </div>
+
+            {/* platform curation options for originals and featured picks */}
+            {allowCuration && (
+                <div className="rounded-xl border border-warning/30 bg-warning/5 p-4 space-y-3">
+                    <span className="text-xs font-semibold text-foreground uppercase tracking-wider block">
+                        Platform Curation &amp; Featured Picks
+                    </span>
+
+                    <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            name="isPlatformStory"
+                            defaultChecked={story?.isPlatformStory || false}
+                            className="mt-0.5 rounded border-border text-accent focus:ring-accent"
+                        />
+                        <div className="space-y-0.5">
+                            <span className="text-xs font-semibold text-foreground">
+                                Publish as Platform-Owned Original
+                            </span>
+                            <p className="text-[11px] text-muted leading-relaxed">
+                                100% revenue goes to platform. Subscription grants preview access only; readers must purchase full access.
+                            </p>
+                        </div>
+                    </label>
+
+                    <label className="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            name="isFeatured"
+                            defaultChecked={story?.isFeatured || false}
+                            className="mt-0.5 rounded border-border text-accent focus:ring-accent"
+                        />
+                        <div className="space-y-0.5">
+                            <span className="text-xs font-semibold text-foreground">
+                                Feature as &ldquo;Platform Pick&rdquo;
+                            </span>
+                            <p className="text-[11px] text-muted leading-relaxed">
+                                Highlights this story on featured discovery sections. Writer stories keep their normal 70% split.
+                            </p>
+                        </div>
+                    </label>
+                </div>
+            )}
 
             {/* custom seo & open graph settings accordion */}
             <div className="rounded-xl border border-border bg-surface p-5 space-y-4">

@@ -28,6 +28,7 @@ import { purchaseStoryAction } from "@/lib/actions/stripe/purchase-story-action"
  * @param {boolean} props.isLoggedIn — whether visitor is signed in
  * @param {boolean} props.isAuthor — whether current user owns the story
  * @param {boolean} props.alreadyOwned — whether reader already purchased full story
+ * @param {boolean} [props.isPlatformStory=false] — whether story is platform-owned
  * @returns {JSX.Element} story purchase and coupon box
  */
 export default function StoryPurchaseBox({
@@ -41,6 +42,7 @@ export default function StoryPurchaseBox({
     isLoggedIn,
     isAuthor,
     alreadyOwned,
+    isPlatformStory = false,
 }) {
     const [isCouponPending, startCouponTransition] = useTransition()
     const [isBuyPending, startBuyTransition] = useTransition()
@@ -288,10 +290,12 @@ export default function StoryPurchaseBox({
 
                 <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
                     <span className="font-semibold text-foreground block">
-                        ✓ $3.99/mo Monthly Pass
+                        {isPlatformStory ? "✓ Platform Original" : "✓ $3.99/mo Monthly Pass"}
                     </span>
                     <p className="text-[11px] text-muted">
-                        Subscribers get 3 story unlock slots refreshed every month.
+                        {isPlatformStory
+                            ? "Subscription grants preview only. Purchase required to read the full story."
+                            : "Subscribers get 3 story unlock slots refreshed every month."}
                     </p>
                 </div>
             </div>
