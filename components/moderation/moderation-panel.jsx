@@ -9,6 +9,7 @@
 
 import { useState, useTransition } from "react"
 import { revisionSchema, rejectSchema } from "@/lib/moderation/validation"
+import { PERMISSIONS, hasPermission } from "@/lib/constants/roles"
 import { approveBlogAction } from "@/lib/actions/moderation/approve-blog-action"
 import { requestRevisionAction } from "@/lib/actions/moderation/request-revision-action"
 import { rejectBlogAction } from "@/lib/actions/moderation/reject-blog-action"
@@ -19,16 +20,20 @@ import { rejectBlogAction } from "@/lib/actions/moderation/reject-blog-action"
  * @param {Object} props — component props
  * @param {string} props.blogId — target blog identifier
  * @param {string} props.currentStatus — active moderation state
- * @param {string} props.userRole — reviewer's role
- * @returns {JSX.Element} moderation actions panel
+ * @param {string|string[]} [props.userRoles] — reviewer active roles
+ * @param {string} [props.userRole] — reviewer primary role fallback
+ * @returns {JSX.Element|null} moderation actions panel
  */
 export default function ModerationPanel({
     blogId,
     currentStatus,
+    userRoles,
     userRole,
 }) {
-    const isStaff = ["admin", "moderator", "editor"].includes(userRole)
-    const canModerate = ["admin", "moderator"].includes(userRole)
+    const activeRoles = userRoles || userRole
+    const canSuggestEdits = hasPermission(activeRoles, PERMISSIONS.SUGGEST_BLOG_EDIT)
+    const canModerate = hasPermission(activeRoles, PERMISSIONS.MODERATE_BLOG_QUEUE)
+    const isStaff = canSuggestEdits || canModerate
 
     const [activeAction, setActiveAction] = useState(null)
     const [isPending, startTransition] = useTransition()

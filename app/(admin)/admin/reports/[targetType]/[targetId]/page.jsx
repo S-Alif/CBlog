@@ -13,9 +13,9 @@ import Blog from "@/lib/db/models/blog"
 import Story from "@/lib/db/models/story"
 import Chapter from "@/lib/db/models/chapter"
 import User from "@/lib/db/models/user"
-import { requireRole } from "@/lib/auth/permissions"
+import { PERMISSIONS, requirePermission } from "@/lib/auth/permissions"
 import { decryptStoryContent } from "@/lib/crypto/encryption"
-import { REPORT_ESCALATION_THRESHOLD } from "@/lib/report/validation"
+import { REPORT_ESCALATION_THRESHOLD } from "@/lib/constants/report"
 import ReportDecisionPanel from "@/components/report/report-decision-panel"
 
 export const instant = false
@@ -33,7 +33,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} inspection view
  */
 export default async function ReportInspectionPage({ params }) {
-    const session = await requireRole(["admin", "moderator", "editor"])
+    const session = await requirePermission(PERMISSIONS.REVIEW_REPORTED_CONTENT)
     const { targetType, targetId } = await params
 
     if (!["blog", "story"].includes(targetType) || !/^[a-f\d]{24}$/i.test(targetId)) {
@@ -83,11 +83,11 @@ export default async function ReportInspectionPage({ params }) {
             _id: chapter._id.toString(),
             chapterNumber: chapter.chapterNumber,
             title: chapter.title,
-            htmlContent: decryptStoryContent({
-                cipherText: chapter.content,
-                iv: chapter.iv,
-                authTag: chapter.authTag,
-            }),
+            htmlContent: decryptStoryContent(
+                chapter.content,
+                chapter.iv,
+                chapter.authTag
+            ),
         }))
     }
 
@@ -150,7 +150,7 @@ export default async function ReportInspectionPage({ params }) {
             <ReportDecisionPanel
                 targetType={targetType}
                 targetId={targetId}
-                userRole={session.role}
+                userRoles={session.roles}
             />
 
             {/* submitted user reports list */}

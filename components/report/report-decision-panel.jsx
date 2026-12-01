@@ -9,6 +9,7 @@
 
 import { useState, useTransition } from "react"
 import { resolveReportSchema } from "@/lib/report/validation"
+import { PERMISSIONS, hasPermission } from "@/lib/constants/roles"
 import { resolveReportAction } from "@/lib/actions/report/resolve-report-action"
 
 /**
@@ -59,15 +60,18 @@ const DECISION_OPTIONS = [
  * @param {Object} props — component props
  * @param {"blog"|"story"} props.targetType — reported content category
  * @param {string} props.targetId — reported document identifier
- * @param {string} props.userRole — current staff role
+ * @param {string|string[]} [props.userRoles] — current staff active roles
+ * @param {string} [props.userRole] — current staff primary role fallback
  * @returns {JSX.Element} decision control bar
  */
 export default function ReportDecisionPanel({
     targetType,
     targetId,
+    userRoles,
     userRole,
 }) {
-    const canDecide = ["moderator", "admin"].includes(userRole)
+    const activeRoles = userRoles || userRole
+    const canDecide = hasPermission(activeRoles, PERMISSIONS.RESOLVE_REPORT)
     const [selectedDecision, setSelectedDecision] = useState(null)
     const [note, setNote] = useState("")
     const [isPending, startTransition] = useTransition()

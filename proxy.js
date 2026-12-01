@@ -2,39 +2,28 @@
  * network proxy handler — proxy.js
  *
  * next.js 16 entry for request interception (replaces middleware.js).
- * handles optimistic redirects for protected routes and verifies role clearance.
+ * handles optimistic redirects for protected routes and verifies multi-role clearance.
  */
 
 import { NextResponse } from "next/server"
 import { jwtVerify } from "jose"
-
-/* private routes that require an active session */
-const PROTECTED_ROUTES = [
-    "/dashboard",
-    "/write",
-    "/settings",
-    "/admin",
-]
-
-/* staff-only route prefix */
-const STAFF_ROUTE_PREFIX = "/admin"
-
-/* writer-only route prefix */
-const WRITER_ROUTE_PREFIX = "/write"
-
-/* guest-only routes that redirect logged-in users away */
-const AUTH_ROUTES = [
-    "/login",
-    "/signup",
-    "/forgot-password",
-    "/reset-password",
-]
-
-const SESSION_COOKIE_NAME = "storyblogs-session"
-
-/* secret key for verifying session tokens in proxy */
-const secretKey = process.env.AUTH_SECRET
-const encodedKey = new TextEncoder().encode(secretKey)
+import {
+    AUTHOR_ROLES,
+    STAFF_ROLES,
+    hasAnyRole,
+    normalizeRoles,
+} from "@/lib/constants/roles"
+import {
+    AUTH_ROUTES,
+    PROTECTED_ROUTES,
+    ROUTES,
+    STAFF_ROUTE_PREFIX,
+    WRITER_ROUTE_PREFIX,
+} from "@/lib/constants/routes"
+import {
+    SESSION_CONFIG,
+    getAuthSecret,
+} from "@/lib/constants/server-env"
 
 /**
  * decodes and verifies session token inside proxy.
@@ -48,8 +37,9 @@ async function verifySessionToken(token) {
     }
 
     try {
+        const encodedKey = new TextEncoder().encode(getAuthSecret())
         const { payload } = await jwtVerify(token, encodedKey, {
-            algorithms: ["HS256"],
+            algorithms: [SESSION_CONFIG.JWT_ALGORITHM],
         })
         return payload
     } catch {
@@ -58,16 +48,17 @@ async function verifySessionToken(token) {
 }
 
 /**
- * request proxy runner for optimistic auth and role checks.
+ * request proxy runner for optimistic auth and multi-role checks.
  *
  * @param {import("next/server").NextRequest} request — incoming request object
  * @returns {Promise<NextResponse>} redirect response or pass-through
  */
 export async function proxy(request) {
     const { pathname } = request.nextUrl
-    const sessionCookie = request.cookies.get(SESSION_COOKIE_NAME)
+    const sessionCookie = request.cookies.get(SESSION_CONFIG.COOKIE_NAME)
     const sessionPayload = await verifySessionToken(sessionCookie?.value)
     const isAuthenticated = !!sessionPayload
+    const userRoles = normalizeRoles(sessionPayload?.roles || sessionPayload?.role)
 
     /* send unauthenticated users to login if hitting a protected path */
     const isProtectedRoute = PROTECTED_ROUTES.some((route) =>
@@ -75,7 +66,7 @@ export async function proxy(request) {
     )
 
     if (isProtectedRoute && !isAuthenticated) {
-        const loginUrl = new URL("/login", request.url)
+        const loginUrl = new URL(ROUTES.LOGIN, request.url)
         loginUrl.searchParams.set("redirect", pathname)
         return NextResponse.redirect(loginUrl)
     }
@@ -86,22 +77,20 @@ export async function proxy(request) {
     )
 
     if (isAuthRoute && isAuthenticated) {
-        return NextResponse.redirect(new URL("/", request.url))
+        return NextResponse.redirect(new URL(ROUTES.HOME, request.url))
     }
 
     /* guard staff and admin sections against standard readers and writers */
     if (pathname.startsWith(STAFF_ROUTE_PREFIX) && isAuthenticated) {
-        const staffRoles = ["admin", "moderator", "editor"]
-        if (!staffRoles.includes(sessionPayload.role)) {
-            return NextResponse.redirect(new URL("/unauthorized", request.url))
+        if (!hasAnyRole(userRoles, STAFF_ROLES)) {
+            return NextResponse.redirect(new URL(ROUTES.UNAUTHORIZED, request.url))
         }
     }
 
     /* guard write routes against non-author accounts */
     if (pathname.startsWith(WRITER_ROUTE_PREFIX) && isAuthenticated) {
-        const authorRoles = ["writer", "admin"]
-        if (!authorRoles.includes(sessionPayload.role)) {
-            return NextResponse.redirect(new URL("/unauthorized", request.url))
+        if (!hasAnyRole(userRoles, AUTHOR_ROLES)) {
+            return NextResponse.redirect(new URL(ROUTES.UNAUTHORIZED, request.url))
         }
     }
 

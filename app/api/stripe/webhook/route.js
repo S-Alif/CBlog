@@ -7,13 +7,12 @@
 
 import { headers } from "next/headers"
 import { getStripe } from "@/lib/stripe/client"
+import { getStripeEnv } from "@/lib/constants/server-env"
 import connectToDatabase from "@/lib/db/connect"
 import Purchase from "@/lib/db/models/purchase"
 import Subscription from "@/lib/db/models/subscription"
 import Coupon from "@/lib/db/models/coupon"
 import Chapter from "@/lib/db/models/chapter"
-
-const WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || ""
 
 /**
  * fulfills a completed story purchase.
@@ -140,8 +139,9 @@ export async function POST(req) {
     const body = await req.text()
     const headersList = await headers()
     const signature = headersList.get("stripe-signature")
+    const { webhookSecret } = getStripeEnv()
 
-    if (!signature || !WEBHOOK_SECRET) {
+    if (!signature || !webhookSecret) {
         return new Response("missing stripe signature or webhook secret", { status: 400 })
     }
 
@@ -150,7 +150,7 @@ export async function POST(req) {
     let event
 
     try {
-        event = stripe.webhooks.constructEvent(body, signature, WEBHOOK_SECRET)
+        event = stripe.webhooks.constructEvent(body, signature, webhookSecret)
     } catch (err) {
         console.error("webhook signature verification failed:", err.message)
         return new Response(`webhook error: ${err.message}`, { status: 400 })

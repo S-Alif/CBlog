@@ -13,6 +13,7 @@ import Blog from "@/lib/db/models/blog"
 import Report from "@/lib/db/models/report"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
+import { isStaffRoles } from "@/lib/constants/roles"
 import ReportButton from "@/components/report/report-button"
 
 export const instant = false
@@ -83,7 +84,7 @@ export default async function BlogReaderPage({ params }) {
     const { slug } = await params
 
     await connectToDatabase()
-    const blog = await Blog.findOne({ slug }).populate("author", "name username bio avatar role")
+    const blog = await Blog.findOne({ slug }).populate("author", "name username bio avatar")
 
     if (!blog) {
         notFound()
@@ -91,7 +92,7 @@ export default async function BlogReaderPage({ params }) {
 
     const session = await getSession()
     const isAuthor = session?.userId === blog.author?._id?.toString()
-    const isStaff = ["admin", "moderator", "editor"].includes(session?.role)
+    const isStaff = isStaffRoles(session?.roles || session?.role)
 
     /* unpublished articles can only be previewed by author or staff */
     if (blog.status !== "published" && !isAuthor && !isStaff) {

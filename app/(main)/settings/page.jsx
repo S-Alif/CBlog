@@ -8,6 +8,7 @@
 import { Suspense } from "react"
 import { redirect } from "next/navigation"
 import { requireAuth, getCurrentUser } from "@/lib/auth/permissions"
+import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import ProfileEditForm from "@/components/profile/profile-edit-form"
 
 /* disable instant navigation prerender check since this route reads session cookies */
@@ -32,13 +33,15 @@ async function SettingsContent() {
     }
 
     /* serialize mongoose document to plain object for client component */
+    const serializedRoles = serializeUserRoles(currentUser)
     const plainUserData = {
         name: currentUser.name,
         username: currentUser.username || "",
         email: currentUser.email,
         bio: currentUser.bio || "",
         avatar: currentUser.avatar || "",
-        role: currentUser.role,
+        role: serializedRoles.primaryRole,
+        roles: serializedRoles.roles,
         socialLinks: {
             website: currentUser.socialLinks?.website || "",
             twitter: currentUser.socialLinks?.twitter || "",

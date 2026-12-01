@@ -11,8 +11,8 @@ import Report from "@/lib/db/models/report"
 import Blog from "@/lib/db/models/blog"
 import Story from "@/lib/db/models/story"
 import User from "@/lib/db/models/user"
-import { requireRole } from "@/lib/auth/permissions"
-import { REPORT_ESCALATION_THRESHOLD } from "@/lib/report/validation"
+import { PERMISSIONS, requirePermission } from "@/lib/auth/permissions"
+import { REPORT_ESCALATION_THRESHOLD } from "@/lib/constants/report"
 
 export const instant = false
 
@@ -29,7 +29,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} reports triage dashboard
  */
 export default async function ReportsQueuePage({ searchParams }) {
-    await requireRole(["admin", "moderator", "editor"])
+    await requirePermission(PERMISSIONS.REVIEW_REPORTED_CONTENT)
     const resolvedSearchParams = await searchParams
     const activeTab = resolvedSearchParams?.status || "flagged"
 

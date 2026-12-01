@@ -8,7 +8,8 @@
 import Link from "next/link"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS } from "@/lib/constants/roles"
 import { deleteBlogAction } from "@/lib/actions/blog/delete-blog-action"
 
 export const instant = false
@@ -24,7 +25,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} author articles list
  */
 export default async function MyBlogsPage() {
-    const session = await requireRole(["writer", "admin"])
+    const session = await requirePermission(PERMISSIONS.WRITE_BLOG)
 
     await connectToDatabase()
     const blogs = await Blog.find({ author: session.userId }).sort({ updatedAt: -1 })

@@ -6,7 +6,8 @@
  */
 
 import Link from "next/link"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS, ROLES, hasAnyRole } from "@/lib/constants/roles"
 import BlogForm from "@/components/blog/blog-form"
 
 export const instant = false
@@ -22,8 +23,8 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} write page
  */
 export default async function WriteBlogPage() {
-    const session = await requireRole(["writer", "admin"])
-    const isAdmin = session.role === "admin"
+    const session = await requirePermission(PERMISSIONS.WRITE_BLOG)
+    const isAdmin = hasAnyRole(session.roles, [ROLES.ADMIN])
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">

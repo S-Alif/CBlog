@@ -10,7 +10,9 @@ import { notFound } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
 import User from "@/lib/db/models/user"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS, ROLE_LABELS, ROLES } from "@/lib/constants/roles"
+import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import ModerationPanel from "@/components/moderation/moderation-panel"
 
 export const instant = false
@@ -28,15 +30,23 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} review screen
  */
 export default async function ReviewArticlePage({ params }) {
-    const session = await requireRole(["admin", "moderator", "editor"])
+    const session = await requirePermission(PERMISSIONS.SUGGEST_BLOG_EDIT)
     const { id } = await params
 
     await connectToDatabase()
-    const blog = await Blog.findById(id).populate("author", "name username email avatar role createdAt")
+    const blog = await Blog.findById(id).populate("author", "name username email avatar roles temporaryRoles createdAt")
 
     if (!blog) {
         notFound()
     }
+
+    const authorRoleInfo = blog.author
+        ? serializeUserRoles(blog.author)
+        : {
+            primaryRole: ROLES.READER,
+            roles: [ROLES.READER],
+        }
+    const authorRoleLabel = ROLE_LABELS[authorRoleInfo.primaryRole] || authorRoleInfo.primaryRole
 
     const formattedJoinDate = blog.author?.createdAt
         ? new Date(blog.author.createdAt).toLocaleDateString("en-US", {
@@ -65,7 +75,7 @@ export default async function ReviewArticlePage({ params }) {
             <ModerationPanel
                 blogId={blog._id.toString()}
                 currentStatus={blog.status}
-                userRole={session.role}
+                userRoles={session.roles}
             />
 
             {/* existing revision note alert if present */}
@@ -103,7 +113,7 @@ export default async function ReviewArticlePage({ params }) {
                                 {blog.author?.name}
                             </p>
                             <span className="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-medium border bg-surface-hover text-muted uppercase">
-                                {blog.author?.role}
+                                {authorRoleLabel}
                             </span>
                         </div>
                         <p className="text-xs text-muted">

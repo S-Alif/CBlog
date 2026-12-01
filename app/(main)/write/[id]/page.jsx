@@ -9,7 +9,8 @@ import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
-import { requireRole } from "@/lib/auth/permissions"
+import { requirePermission } from "@/lib/auth/permissions"
+import { PERMISSIONS, ROLES, hasAnyRole } from "@/lib/constants/roles"
 import BlogForm from "@/components/blog/blog-form"
 
 export const instant = false
@@ -27,7 +28,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} edit article screen
  */
 export default async function EditBlogPage({ params }) {
-    const session = await requireRole(["writer", "admin"])
+    const session = await requirePermission(PERMISSIONS.WRITE_BLOG)
     const { id } = await params
 
     await connectToDatabase()
@@ -38,7 +39,7 @@ export default async function EditBlogPage({ params }) {
     }
 
     const isAuthor = blog.author.toString() === session.userId
-    const isAdmin = session.role === "admin"
+    const isAdmin = hasAnyRole(session.roles, [ROLES.ADMIN])
 
     if (!isAuthor && !isAdmin) {
         redirect("/unauthorized")

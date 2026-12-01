@@ -9,7 +9,7 @@ import Link from "next/link"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
 import User from "@/lib/db/models/user"
-import { requireRole } from "@/lib/auth/permissions"
+import { PERMISSIONS, requirePermission } from "@/lib/auth/permissions"
 
 export const instant = false
 
@@ -26,7 +26,7 @@ export const metadata = {
  * @returns {Promise<JSX.Element>} moderation queue dashboard
  */
 export default async function ModerationQueuePage({ searchParams }) {
-    await requireRole(["admin", "moderator", "editor"])
+    await requirePermission(PERMISSIONS.SUGGEST_BLOG_EDIT)
     const resolvedSearchParams = await searchParams
     const activeTab = resolvedSearchParams?.status || "pending"
 
@@ -46,7 +46,7 @@ export default async function ModerationQueuePage({ searchParams }) {
 
     /* fetch articles matching the filter */
     const submissions = await Blog.find(filterQuery)
-        .populate("author", "name username email avatar role")
+        .populate("author", "name username email avatar")
         .sort({ updatedAt: -1 })
         .limit(50)
 

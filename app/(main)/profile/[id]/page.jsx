@@ -11,6 +11,8 @@ import mongoose from "mongoose"
 import connectToDatabase from "@/lib/db/connect"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
+import { ROLE_BADGE_STYLES, ROLE_LABELS, ROLES } from "@/lib/constants/roles"
+import { serializeUserRoles } from "@/lib/auth/role-mapper"
 
 /* disable instant navigation prerender check for dynamic database lookup */
 export const instant = false
@@ -82,16 +84,9 @@ export default async function ProfilePage({ params }) {
         year: "numeric",
     })
 
-    /* role badge styling lookup */
-    const roleBadges = {
-        admin: "bg-destructive/10 text-destructive border-destructive/20",
-        moderator: "bg-warning/10 text-warning border-warning/20",
-        editor: "bg-accent/10 text-accent border-accent/20",
-        writer: "bg-accent/10 text-accent border-accent/20",
-        reader: "bg-surface border-border text-muted",
-    }
-
-    const currentRoleBadge = roleBadges[user.role] || roleBadges.reader
+    /* translate opaque db role codes into logical roles and styles */
+    const userRoleInfo = serializeUserRoles(user)
+    const displayRoles = userRoleInfo.roles.length > 0 ? userRoleInfo.roles : [ROLES.READER]
 
     return (
         <div className="max-w-4xl mx-auto px-4 py-12 space-y-10">
@@ -117,13 +112,22 @@ export default async function ProfilePage({ params }) {
 
                         {/* name, handle and role */}
                         <div className="space-y-1">
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-2xl font-bold tracking-tight text-foreground">
                                     {user.name}
                                 </h1>
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${currentRoleBadge}`}>
-                                    {user.role}
-                                </span>
+                                {displayRoles.map((roleKey) => {
+                                    const badgeStyle = ROLE_BADGE_STYLES[roleKey] || ROLE_BADGE_STYLES[ROLES.READER]
+                                    const roleLabel = ROLE_LABELS[roleKey] || roleKey
+                                    return (
+                                        <span
+                                            key={roleKey}
+                                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${badgeStyle}`}
+                                        >
+                                            {roleLabel}
+                                        </span>
+                                    )
+                                })}
                             </div>
 
                             {user.username && (
