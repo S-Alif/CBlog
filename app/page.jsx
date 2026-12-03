@@ -17,6 +17,7 @@ import { getCurrentUser } from "@/lib/auth/permissions"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import { logoutAction } from "@/lib/actions/auth/logout-action"
 import { getUserLibrary } from "@/lib/story/library"
+import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
 import PurchasedLibrarySection from "@/components/story/purchased-library-section"
 import {
     AUTHOR_ROLES,
@@ -31,6 +32,15 @@ import { BLOG_STATUS, STORY_STATUS } from "@/lib/constants/content"
 import { isProductionEnv } from "@/lib/constants/server-env"
 
 export const instant = false
+
+/**
+ * loads admin-configured seo and opengraph metadata for the homepage.
+ *
+ * @returns {Promise<Object>} next.js page metadata
+ */
+export async function generateMetadata() {
+    return buildPlatformPageMetadata(ROUTES.HOME)
+}
 
 const ONBOARDING_TEST_ACCOUNTS = [
     {
@@ -346,6 +356,12 @@ async function HomeDashboardContent() {
                             className="rounded-lg border border-border px-3 py-1.5 text-foreground hover:border-accent hover:text-accent transition-colors"
                         >
                             Platform &amp; Picks
+                        </Link>
+                        <Link
+                            href={ROUTES.ADMIN_SEO}
+                            className="rounded-lg border border-border px-3 py-1.5 text-foreground hover:border-accent hover:text-accent transition-colors"
+                        >
+                            SEO &amp; Meta
                         </Link>
                     </div>
                 </div>

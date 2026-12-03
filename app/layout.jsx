@@ -7,6 +7,8 @@
  */
 
 import { Inter, JetBrains_Mono } from "next/font/google"
+import { PUBLIC_ENV } from "@/lib/constants/public-env"
+import { SEO_DEFAULTS } from "@/lib/constants/seo"
 import "./globals.css"
 
 /* primary body font — clean, modern, good readability */
@@ -25,11 +27,23 @@ const jetbrainsMonoFont = JetBrains_Mono({
 
 /* default meta for the whole site — gets overridden per page */
 export const metadata = {
+    metadataBase: new URL(PUBLIC_ENV.APP_URL),
     title: {
-        default: "StoryBlogs — Read and Write Stories & Blogs",
-        template: "%s | StoryBlogs",
+        default: SEO_DEFAULTS.DEFAULT_TITLE,
+        template: SEO_DEFAULTS.TITLE_TEMPLATE,
     },
-    description: "A platform for bloggers and storytellers. Write blogs for free, publish serialized stories, and discover great content.",
+    description: SEO_DEFAULTS.DEFAULT_DESCRIPTION,
+    openGraph: {
+        siteName: SEO_DEFAULTS.SITE_NAME,
+        type: SEO_DEFAULTS.DEFAULT_OG_TYPE,
+        title: SEO_DEFAULTS.DEFAULT_TITLE,
+        description: SEO_DEFAULTS.DEFAULT_DESCRIPTION,
+    },
+    twitter: {
+        card: SEO_DEFAULTS.TWITTER_CARD,
+        title: SEO_DEFAULTS.DEFAULT_TITLE,
+        description: SEO_DEFAULTS.DEFAULT_DESCRIPTION,
+    },
 }
 
 export default function RootLayout({ children }) {

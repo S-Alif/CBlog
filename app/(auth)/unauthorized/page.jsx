@@ -10,6 +10,10 @@ import Link from "next/link"
 export const metadata = {
     title: "Access Denied",
     description: "you do not have permission to view this page.",
+    robots: {
+        index: false,
+        follow: false,
+    },
 }
 
 /**

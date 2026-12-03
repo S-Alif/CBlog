@@ -17,6 +17,10 @@ export const instant = false
 export const metadata = {
     title: "Account Settings",
     description: "manage your profile details, avatar, and social links.",
+    robots: {
+        index: false,
+        follow: false,
+    },
 }
 
 /**

@@ -20,6 +20,7 @@ import Coupon from "@/lib/db/models/coupon"
 import Report from "@/lib/db/models/report"
 import Purchase from "@/lib/db/models/purchase"
 import Subscription from "@/lib/db/models/subscription"
+import PageMeta from "@/lib/db/models/page-meta"
 import { hashPassword } from "@/lib/auth/password"
 import { toDbRoleCode, toDbRoleCodes } from "@/lib/auth/role-mapper"
 import { encryptStoryContent } from "@/lib/crypto/encryption"
@@ -27,6 +28,7 @@ import { calculateReadingMetrics } from "@/lib/utils/content"
 import { ROLES } from "@/lib/constants/roles"
 import { BLOG_STATUS, CHAPTER_STATUS, STORY_STATUS } from "@/lib/constants/content"
 import { PRICING_CONSTANTS } from "@/lib/constants/pricing"
+import { PLATFORM_SEO_PAGES } from "@/lib/constants/seo"
 import { isProductionEnv } from "@/lib/constants/server-env"
 import { getEnvVariable } from "@/lib/utils/env"
 
@@ -480,6 +482,7 @@ async function resetAllCollections() {
         Chapter.deleteMany({}),
         Story.deleteMany({}),
         Blog.deleteMany({}),
+        PageMeta.deleteMany({}),
         User.deleteMany({}),
     ])
 }
@@ -804,6 +807,31 @@ async function upsertSeedMonetizationAndReports(usersByKey, storiesBySlug, blogs
 }
 
 /**
+ * upserts initial platform page seo records so /admin/seo starts populated.
+ *
+ * @param {Record<string, Object>} usersByKey — seeded users indexed by key
+ */
+async function upsertSeedPageMeta(usersByKey) {
+    const adminUser = usersByKey.admin
+
+    for (const pageDef of PLATFORM_SEO_PAGES) {
+        await PageMeta.findOneAndUpdate(
+            { routePath: pageDef.routePath },
+            {
+                $set: {
+                    routePath: pageDef.routePath,
+                    title: pageDef.defaultTitle,
+                    description: pageDef.defaultDescription,
+                    noIndex: Boolean(pageDef.defaultNoIndex),
+                    updatedBy: adminUser._id,
+                },
+            },
+            UPSERT_OPTIONS
+        )
+    }
+}
+
+/**
  * prints the seeded onboarding accounts and quick test routes to stdout.
  */
 function printSeedSummary() {
@@ -850,6 +878,7 @@ async function main() {
     const blogsBySlug = await upsertSeedBlogs(usersByKey)
     const storiesBySlug = await upsertSeedStoriesAndChapters(usersByKey)
     await upsertSeedMonetizationAndReports(usersByKey, storiesBySlug, blogsBySlug)
+    await upsertSeedPageMeta(usersByKey)
 
     printSeedSummary()
     await mongoose.disconnect()

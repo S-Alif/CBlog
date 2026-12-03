@@ -7,10 +7,16 @@
 
 import Link from "next/link"
 import SignupForm from "@/components/auth/signup-form"
+import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
+import { ROUTES } from "@/lib/constants/routes"
 
-export const metadata = {
-    title: "Sign Up",
-    description: "create your storyblogs account to start reading and writing.",
+/**
+ * loads admin-configured seo and opengraph metadata for signup page.
+ *
+ * @returns {Promise<Object>} next.js page metadata
+ */
+export async function generateMetadata() {
+    return buildPlatformPageMetadata(ROUTES.SIGNUP)
 }
 
 /**

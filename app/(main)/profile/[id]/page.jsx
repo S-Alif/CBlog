@@ -14,6 +14,10 @@ import { getSession } from "@/lib/auth/session"
 import { ROLE_BADGE_STYLES, ROLE_LABELS, ROLES } from "@/lib/constants/roles"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import { getUserLibrary } from "@/lib/story/library"
+import {
+    buildContentSeoMetadata,
+    getGlobalFallbackOgImage,
+} from "@/lib/seo/metadata"
 import PurchasedLibrarySection from "@/components/story/purchased-library-section"
 
 /* disable instant navigation prerender check for dynamic database lookup */
@@ -34,20 +38,35 @@ export async function generateMetadata({ params }) {
 
         /* lookup user by id or username */
         const isObjectId = mongoose.Types.ObjectId.isValid(id)
-        const user = isObjectId
-            ? await User.findById(id).select("name username bio")
-            : await User.findOne({ username: id.toLowerCase() }).select("name username bio")
+        const [user, fallbackOgImage] = await Promise.all([
+            isObjectId
+                ? User.findById(id).select("name username bio isBanned avatar")
+                : User.findOne({ username: id.toLowerCase() }).select("name username bio isBanned avatar"),
+            getGlobalFallbackOgImage(),
+        ])
 
         if (!user) {
             return {
                 title: "User Not Found",
+                robots: {
+                    index: false,
+                    follow: false,
+                },
             }
         }
 
-        return {
+        const profileHandle = user.username || user._id.toString()
+
+        return buildContentSeoMetadata({
+            isPublished: !user.isBanned,
+            fallbackTitle: "Profile Unavailable",
             title: `${user.name} (@${user.username || "user"})`,
             description: user.bio || `Read articles and stories by ${user.name} on StoryBlogs.`,
-        }
+            canonicalPath: `/profile/${profileHandle}`,
+            shareImage: user.avatar || "",
+            fallbackOgImage,
+            ogType: "profile",
+        })
     } catch {
         return {
             title: "StoryBlogs Profile",

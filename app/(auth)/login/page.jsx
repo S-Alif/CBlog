@@ -7,10 +7,16 @@
 
 import Link from "next/link"
 import LoginForm from "@/components/auth/login-form"
+import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
+import { ROUTES } from "@/lib/constants/routes"
 
-export const metadata = {
-    title: "Sign In",
-    description: "sign in to your storyblogs account.",
+/**
+ * loads admin-configured seo and opengraph metadata for login page.
+ *
+ * @returns {Promise<Object>} next.js page metadata
+ */
+export async function generateMetadata() {
+    return buildPlatformPageMetadata(ROUTES.LOGIN)
 }
 
 /**

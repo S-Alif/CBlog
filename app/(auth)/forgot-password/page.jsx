@@ -7,10 +7,16 @@
 
 import Link from "next/link"
 import ForgotPasswordForm from "@/components/auth/forgot-password-form"
+import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
+import { ROUTES } from "@/lib/constants/routes"
 
-export const metadata = {
-    title: "Forgot Password",
-    description: "reset your storyblogs account password.",
+/**
+ * loads admin-configured seo and opengraph metadata for password recovery page.
+ *
+ * @returns {Promise<Object>} next.js page metadata
+ */
+export async function generateMetadata() {
+    return buildPlatformPageMetadata(ROUTES.FORGOT_PASSWORD)
 }
 
 /**

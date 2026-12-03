@@ -19,6 +19,13 @@ import { ROUTES } from "@/lib/constants/routes"
 
 export const instant = false
 
+export const metadata = {
+    robots: {
+        index: false,
+        follow: false,
+    },
+}
+
 /**
  * staff hub layout component.
  *
@@ -44,6 +51,7 @@ export default async function AdminLayout({ children }) {
     const canCurateStories =
         hasPermission(liveRoles, PERMISSIONS.PUBLISH_PLATFORM_STORY) ||
         hasPermission(liveRoles, PERMISSIONS.FEATURE_STORY)
+    const canManageSeo = hasPermission(liveRoles, PERMISSIONS.MANAGE_PLATFORM_SEO)
 
     return (
         <div className="min-h-screen flex flex-col bg-background text-foreground">
@@ -82,6 +90,14 @@ export default async function AdminLayout({ children }) {
                                 className="text-foreground hover:text-accent transition-colors"
                             >
                                 Platform & Picks
+                            </Link>
+                        )}
+                        {canManageSeo && (
+                            <Link
+                                href={ROUTES.ADMIN_SEO}
+                                className="text-foreground hover:text-accent transition-colors"
+                            >
+                                SEO &amp; Meta
                             </Link>
                         )}
                     </nav>

@@ -12,13 +12,19 @@ import { getSession } from "@/lib/auth/session"
 import connectToDatabase from "@/lib/db/connect"
 import Subscription from "@/lib/db/models/subscription"
 import SubscribeButton from "@/components/subscription/subscribe-button"
+import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
+import { ROUTES } from "@/lib/constants/routes"
 
 /* prevents caching — reads session cookie */
 export const instant = false
 
-export const metadata = {
-    title: "Subscribe — StoryBlogs",
-    description: "Get access to 3 stories per month for $3.99. Cancel anytime.",
+/**
+ * loads admin-configured seo and opengraph metadata for subscription page.
+ *
+ * @returns {Promise<Object>} next.js page metadata
+ */
+export async function generateMetadata() {
+    return buildPlatformPageMetadata(ROUTES.SUBSCRIBE)
 }
 
 /**

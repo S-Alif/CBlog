@@ -14,6 +14,11 @@ import Report from "@/lib/db/models/report"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { isStaffRoles } from "@/lib/constants/roles"
+import { BLOG_STATUS } from "@/lib/constants/content"
+import {
+    buildContentSeoMetadata,
+    getGlobalFallbackOgImage,
+} from "@/lib/seo/metadata"
 import ReportButton from "@/components/report/report-button"
 
 export const instant = false
@@ -30,42 +35,36 @@ export async function generateMetadata({ params }) {
 
     try {
         await connectToDatabase()
-        const blog = await Blog.findOne({ slug }).populate("author", "name")
+        const [blog, fallbackOgImage] = await Promise.all([
+            Blog.findOne({ slug }).populate("author", "name"),
+            getGlobalFallbackOgImage(),
+        ])
 
         if (!blog) {
             return {
                 title: "Article Not Found",
+                robots: {
+                    index: false,
+                    follow: false,
+                },
             }
         }
 
         const pageTitle = blog.seo?.metaTitle || blog.title
         const pageDescription = blog.seo?.metaDescription || blog.excerpt || blog.title
 
-        const metadataResult = {
+        return buildContentSeoMetadata({
+            isPublished: blog.status === BLOG_STATUS.PUBLISHED,
+            fallbackTitle: "Article Preview",
             title: pageTitle,
             description: pageDescription,
-            openGraph: {
-                title: pageTitle,
-                description: pageDescription,
-                type: "article",
-                publishedTime: blog.publishedAt?.toISOString(),
-                authors: [blog.author?.name || "StoryBlogs Author"],
-            },
-            twitter: {
-                card: "summary_large_image",
-                title: pageTitle,
-                description: pageDescription,
-            },
-        }
-
-        /* author provided external share image */
-        if (blog.seo?.shareImage) {
-            metadataResult.openGraph.images = [{ url: blog.seo.shareImage }]
-            metadataResult.twitter.images = [blog.seo.shareImage]
-        }
-
-        return metadataResult
-
+            canonicalPath: `/blog/${blog.slug}`,
+            shareImage: blog.seo?.shareImage || "",
+            fallbackOgImage,
+            ogType: "article",
+            publishedTime: blog.publishedAt?.toISOString(),
+            authorName: blog.author?.name || "StoryBlogs Author",
+        })
     } catch {
         return {
             title: "StoryBlogs Article",

@@ -16,6 +16,10 @@ export const instant = false
 
 export const metadata = {
     title: "Purchase Complete — StoryBlogs",
+    robots: {
+        index: false,
+        follow: false,
+    },
 }
 
 /**

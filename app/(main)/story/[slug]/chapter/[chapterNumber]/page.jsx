@@ -18,6 +18,11 @@ import { decryptStoryContent } from "@/lib/crypto/encryption"
 import { checkChapterAccess } from "@/lib/story/access"
 import { calculateStoryPricing } from "@/lib/story/pricing"
 import { getStorySubscriptionStatus } from "@/lib/story/library"
+import { CHAPTER_STATUS, STORY_STATUS } from "@/lib/constants/content"
+import {
+    buildContentSeoMetadata,
+    getGlobalFallbackOgImage,
+} from "@/lib/seo/metadata"
 import ChapterPurchaseActions from "@/components/story/chapter-purchase-actions"
 
 export const instant = false
@@ -34,29 +39,48 @@ export async function generateMetadata({ params }) {
 
     try {
         await connectToDatabase()
-        const story = await Story.findOne({ slug }).select("title")
+        const [story, fallbackOgImage] = await Promise.all([
+            Story.findOne({ slug }).select("title status seo.shareImage"),
+            getGlobalFallbackOgImage(),
+        ])
 
         if (!story) {
             return {
                 title: "Chapter Not Found",
+                robots: {
+                    index: false,
+                    follow: false,
+                },
             }
         }
 
         const chapter = await Chapter.findOne({
             story: story._id,
             chapterNumber: Number(chapterNumber),
-        }).select("title chapterNumber")
+        }).select("title chapterNumber status")
 
         if (!chapter) {
             return {
                 title: "Chapter Not Found",
+                robots: {
+                    index: false,
+                    follow: false,
+                },
             }
         }
 
-        return {
+        const isPublic = story.status === STORY_STATUS.PUBLISHED && chapter.status === CHAPTER_STATUS.PUBLISHED
+
+        return buildContentSeoMetadata({
+            isPublished: isPublic,
+            fallbackTitle: "Chapter Preview",
             title: `Chapter ${chapter.chapterNumber}: ${chapter.title} — ${story.title}`,
             description: `Read Chapter ${chapter.chapterNumber} of ${story.title} on StoryBlogs.`,
-        }
+            canonicalPath: `/story/${slug}/chapter/${chapter.chapterNumber}`,
+            shareImage: story.seo?.shareImage || "",
+            fallbackOgImage,
+            ogType: "article",
+        })
     } catch {
         return {
             title: "StoryBlogs Chapter Reader",

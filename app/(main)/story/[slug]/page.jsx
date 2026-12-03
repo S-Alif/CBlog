@@ -16,6 +16,11 @@ import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { calculateStoryPricing } from "@/lib/story/pricing"
 import { getStorySubscriptionStatus } from "@/lib/story/library"
+import { STORY_STATUS } from "@/lib/constants/content"
+import {
+    buildContentSeoMetadata,
+    getGlobalFallbackOgImage,
+} from "@/lib/seo/metadata"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
 import ReportButton from "@/components/report/report-button"
 
@@ -33,40 +38,35 @@ export async function generateMetadata({ params }) {
 
     try {
         await connectToDatabase()
-        const story = await Story.findOne({ slug }).populate("author", "name")
+        const [story, fallbackOgImage] = await Promise.all([
+            Story.findOne({ slug }).populate("author", "name"),
+            getGlobalFallbackOgImage(),
+        ])
 
         if (!story) {
             return {
                 title: "Story Not Found",
+                robots: {
+                    index: false,
+                    follow: false,
+                },
             }
         }
 
         const pageTitle = story.seo?.metaTitle || story.title
         const pageDescription = story.seo?.metaDescription || story.synopsis.slice(0, 160)
 
-        const metadataResult = {
+        return buildContentSeoMetadata({
+            isPublished: story.status === STORY_STATUS.PUBLISHED,
+            fallbackTitle: "Story Preview",
             title: pageTitle,
             description: pageDescription,
-            openGraph: {
-                title: pageTitle,
-                description: pageDescription,
-                type: "book",
-                authors: [story.author?.name || "StoryBlogs Author"],
-            },
-            twitter: {
-                card: "summary_large_image",
-                title: pageTitle,
-                description: pageDescription,
-            },
-        }
-
-        if (story.seo?.shareImage) {
-            metadataResult.openGraph.images = [{ url: story.seo.shareImage }]
-            metadataResult.twitter.images = [story.seo.shareImage]
-        }
-
-        return metadataResult
-
+            canonicalPath: `/story/${story.slug}`,
+            shareImage: story.seo?.shareImage || "",
+            fallbackOgImage,
+            ogType: "book",
+            authorName: story.author?.name || "StoryBlogs Author",
+        })
     } catch {
         return {
             title: "StoryBlogs Story",
