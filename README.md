@@ -1,80 +1,95 @@
-# CBlog
+# StoryBlogs
 
-A blog platform for CSE students, built with **Next.js**, **shadcn/ui**, **TailwindCSS** and **MongoDB**.  
-The platform allows students to write articles, share them with peers and maintain a controlled student-only environment.
-
----
+A platform for bloggers and storytellers. Write blogs for free, publish serialized stories, and discover great content.
 
 ## Tech Stack
-- **Frontend**: Next.js (App Router), shadcn/ui, TailwindCSS
-- **Backend**: Next.js API routes
-- **Database**: MongoDB (Atlas)
-- **Auth**: NextAuth.js (JWT/session-based)
-- **Storage**: LocalStorage (for bookmarks, MVP)
-- **Sharing**: Open Graph meta tags, QR codes
 
----
+- **Framework:** Next.js 16 (App Router)
+- **Styling:** Tailwind CSS v4 + Radix UI primitives
+- **Database:** MongoDB + Mongoose
+- **Auth:** Custom (email/password, Argon2id)
+- **Payments:** Stripe
+- **Email:** Nodemailer + SMTP
+- **Hosting:** Hostinger VPS (Nginx + PM2)
 
-## Roles
-- **Admin (max 2)**
-  - Full access: manage moderators, site-wide settings, analytics
-- **Moderator (max 10)**
-  - Approve/reject account requests
-  - Review flagged content
-  - Approve first-time posts from new users
-- **User (students)**
-  - Request account
-  - Write & publish articles (after approval)
-  - Bookmark (localStorage MVP), like, comment (optional)
+## Getting Started
 
----
+1. Clone the repository
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+3. Copy environment variables:
+   ```bash
+   cp .env.example .env.local
+   ```
+4. Seed onboarding & test accounts (development only):
+   ```bash
+   npm run seed -- --reset
+   ```
+   To upsert without wiping existing data:
+   ```bash
+   npm run seed
+   ```
+5. Start the development server:
+   ```bash
+   npm run dev
+   ```
 
-## Account Flow
-1. Student fills out **account request form** (name, roll number, email, batch).
-2. Request stored in `Requests` collection with `status = pending`.
-3. Moderator/Admin reviews request:
-   - Approve → create account in `Users` collection + send email with login details.
-   - Reject → mark rejected, notify student.
-4. User logs in → always lands on `/profile`.
+## Stripe Webhooks (Local Development)
 
----
+Run the Stripe CLI listener in a second terminal while `npm run dev` is running:
 
-## Writing & Publishing
-- **Editor**: TipTap (HTML + JSON storage)
-- New users → first articles go into moderator review.
-- Trusted users → articles auto-publish.
-- Articles organized by **categories** and **tags**.
+```bash
+npm run stripe:listen
+```
 
----
+Or run the raw command directly:
 
-## Searching & Organization
-- **Categories**: fixed set (Career, Research, Tutorials, Events, Fun, etc.)
-- **Tags**: free-form, user-defined
-- **Search**: MongoDB text index on `title`, `summary`, and `bodyText`
-- Filters: by tag, category, author, date
+```bash
+stripe listen --events checkout.session.completed,customer.subscription.updated,customer.subscription.deleted,invoice.payment_failed --forward-to localhost:3000/api/stripe/webhook
+```
 
----
+First-time setup checklist:
+1. Authenticate once with Stripe CLI:
+   ```bash
+   stripe login
+   ```
+2. Start forwarding webhooks with `npm run stripe:listen` and copy the printed signing secret (`whsec_...`).
+3. Put that secret in `.env.local`:
+   ```env
+   STRIPE_WEBHOOK_SECRET=whsec_your_secret_here
+   ```
+4. Restart `npm run dev` so Next.js picks up the updated `.env.local` secret.
+5. (Optional) Send a synthetic test event:
+   ```bash
+   stripe trigger checkout.session.completed
+   ```
 
-## Views & Leaderboards
-- View counting:
-  - Basic MVP: increment counter on load (dedupe with localStorage)
-  - Future: Redis for unique views/session-based tracking
-- Leaderboards:
-  - Trending articles (7 days)
-  - Top authors (total views across articles)
+> **Note:** Returning to `/purchase/success` or `/subscribe/success` also verifies `session_id` directly with Stripe as a fallback if the local webhook listener is stopped.
 
----
+## Project Structure
 
-## Bookmarks
-- **MVP**: LocalStorage (`bookmarks[]`)
-- **Future**: Sync to server for cross-device support
+```
+├── app/                    # Next.js App Router pages and layouts
+│   ├── (auth)/             # Auth pages (login, register, etc.)
+│   ├── (main)/             # Public-facing pages (home, blog, stories)
+│   ├── (admin)/            # Admin/moderator dashboard pages
+│   ├── layout.jsx          # Root layout
+│   ├── page.jsx            # Homepage
+│   └── globals.css         # Global styles and design tokens
+├── components/             # Reusable React components
+│   ├── ui/                 # Base UI primitives (buttons, inputs, etc.)
+│   └── layout/             # Layout components (header, footer, sidebar)
+├── lib/                    # Shared utilities and business logic
+│   ├── auth/               # Authentication utilities
+│   ├── db/                 # Database connection and models
+│   └── utils/              # General utility functions
+├── public/                 # Static assets
+│   └── images/             # Platform images and icons
+└── GEMINI.md               # AI coding rules for this project
+```
 
----
+## Environment Variables
 
-## Sharing
-- **Open Graph meta tags** for articles → rich previews on social media
-- **QR Codes** for:
-  - Each article
-  - Each user profile
-- Implemented via client-side QR generator (`qrcode.react`)
-
+See `.env.example` for the full list of required environment variables.

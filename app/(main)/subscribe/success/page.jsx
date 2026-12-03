@@ -1,0 +1,113 @@
+/**
+ * subscription success page — app/(main)/subscribe/success/page.jsx
+ *
+ * confirmation screen shown after returning from stripe subscription checkout.
+ * verifies the checkout session directly and activates subscription immediately
+ * so local development works reliably even without forwarded stripe webhooks.
+ */
+
+import { Suspense } from "react"
+import Link from "next/link"
+import { getSession } from "@/lib/auth/session"
+import { verifyAndFulfillCheckoutSession } from "@/lib/stripe/fulfillment"
+import { ROUTES } from "@/lib/constants/routes"
+
+export const instant = false
+
+export const metadata = {
+    title: "Subscribed! — StoryBlogs",
+    robots: {
+        index: false,
+        follow: false,
+    },
+}
+
+/**
+ * verifies subscription checkout completion and shows quick links.
+ *
+ * @param {Object} props — inner props
+ * @param {Promise<{ session_id?: string }>} props.searchParams — async url query params
+ * @returns {Promise<JSX.Element>} rendered confirmation body
+ */
+async function SubscribeSuccessContent({ searchParams }) {
+    const resolvedSearchParams = await searchParams
+    const stripeSessionId = resolvedSearchParams?.session_id
+    const activeSession = await getSession()
+
+    await verifyAndFulfillCheckoutSession(
+        stripeSessionId,
+        activeSession?.userId
+    )
+
+    return (
+        <div className="max-w-md text-center space-y-6">
+            {/* success icon */}
+            <div className="w-16 h-16 mx-auto rounded-full bg-success/10 border border-success/20 flex items-center justify-center">
+                <svg
+                    className="w-8 h-8 text-success"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                >
+                    <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M5 13l4 4L19 7"
+                    />
+                </svg>
+            </div>
+
+            <div className="space-y-2">
+                <h1 className="text-2xl font-bold text-foreground">
+                    You&rsquo;re subscribed!
+                </h1>
+
+                <p className="text-muted text-sm leading-relaxed">
+                    Your subscription is now active. You have{" "}
+                    <strong className="text-foreground">3 story slots</strong>{" "}
+                    available this month. Enjoy reading.
+                </p>
+            </div>
+
+            {/* action links */}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link
+                    href={ROUTES.HOME}
+                    className="px-5 py-2.5 rounded-lg bg-accent text-white font-medium hover:bg-accent-hover transition-colors text-sm"
+                >
+                    Browse Stories
+                </Link>
+                <Link
+                    href={ROUTES.SETTINGS}
+                    className="px-5 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
+                >
+                    Account Settings
+                </Link>
+            </div>
+        </div>
+    )
+}
+
+/**
+ * post-subscription success screen wrapped in suspense for cacheComponents.
+ *
+ * @param {Object} props — page props
+ * @param {Promise<{ session_id?: string }>} props.searchParams — async url query params
+ * @returns {JSX.Element} subscription confirmation page
+ */
+export default function SubscribeSuccessPage({ searchParams }) {
+    return (
+        <div className="min-h-screen bg-background flex items-center justify-center px-6">
+            <Suspense
+                fallback={
+                    <div className="text-sm text-muted">
+                        Activating your monthly pass...
+                    </div>
+                }
+            >
+                <SubscribeSuccessContent searchParams={searchParams} />
+            </Suspense>
+        </div>
+    )
+}
