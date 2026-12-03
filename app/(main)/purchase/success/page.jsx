@@ -110,7 +110,7 @@ async function PurchaseSuccessContent({ searchParams }) {
  */
 export default function PurchaseSuccessPage({ searchParams }) {
     return (
-        <div className="min-h-screen bg-background flex items-center justify-center px-6">
+        <div className="min-h-[75vh] bg-background flex items-center justify-center px-6">
             <Suspense
                 fallback={
                     <div className="text-sm text-muted">

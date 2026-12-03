@@ -73,16 +73,16 @@ async function SubscribeSuccessContent({ searchParams }) {
             {/* action links */}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Link
-                    href={ROUTES.HOME}
+                    href={ROUTES.STORIES}
                     className="px-5 py-2.5 rounded-lg bg-accent text-white font-medium hover:bg-accent-hover transition-colors text-sm"
                 >
                     Browse Stories
                 </Link>
                 <Link
-                    href={ROUTES.SETTINGS}
+                    href={ROUTES.HOME}
                     className="px-5 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
                 >
-                    Account Settings
+                    My Library
                 </Link>
             </div>
         </div>
@@ -98,7 +98,7 @@ async function SubscribeSuccessContent({ searchParams }) {
  */
 export default function SubscribeSuccessPage({ searchParams }) {
     return (
-        <div className="min-h-screen bg-background flex items-center justify-center px-6">
+        <div className="min-h-[75vh] bg-background flex items-center justify-center px-6">
             <Suspense
                 fallback={
                     <div className="text-sm text-muted">

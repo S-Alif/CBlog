@@ -62,7 +62,7 @@ async function SubscribeContent({ userId }) {
     const subscription = await getUserSubscription(userId)
 
     return (
-        <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+        <div className="min-h-[75vh] bg-[var(--background)] text-[var(--foreground)]">
             {/* hero section */}
             <section className="max-w-3xl mx-auto px-6 py-20 text-center">
                 <span className="inline-block mb-4 px-3 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
