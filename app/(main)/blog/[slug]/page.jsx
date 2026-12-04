@@ -19,6 +19,7 @@ import {
     buildContentSeoMetadata,
     getGlobalFallbackOgImage,
 } from "@/lib/seo/metadata"
+import { ROUTES } from "@/lib/constants/routes"
 import ReportButton from "@/components/report/report-button"
 
 export const instant = false
@@ -123,33 +124,36 @@ export default async function BlogReaderPage({ params }) {
             year: "numeric",
         })
 
+    const authorHandle = blog.author?.username || blog.author?._id?.toString()
+
     return (
-        <article className="max-w-3xl mx-auto px-4 py-16 space-y-10">
+        <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
             {/* article header */}
             <header className="space-y-6 border-b border-border pb-8">
                 {/* tags and reading time badges */}
                 <div className="flex flex-wrap items-center gap-2">
                     {blog.tags?.map((tag) => (
-                        <span
+                        <Link
                             key={tag}
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface border border-border text-foreground-secondary"
+                            href={`${ROUTES.BLOGS}?tag=${encodeURIComponent(tag)}`}
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface-elevated border border-border text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
                         >
                             #{tag}
-                        </span>
+                        </Link>
                     ))}
-                    <span className="text-xs text-muted ml-1">
+                    <span className="text-xs text-muted font-mono ml-1">
                         • {blog.readTimeMinutes} min read
                     </span>
                 </div>
 
                 {/* main article title */}
-                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
+                <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.12]">
                     {blog.title}
                 </h1>
 
                 {/* article subtitle / excerpt */}
                 {blog.excerpt && (
-                    <p className="text-lg text-muted leading-relaxed">
+                    <p className="font-serif text-lg sm:text-xl text-muted leading-relaxed">
                         {blog.excerpt}
                     </p>
                 )}
@@ -157,11 +161,11 @@ export default async function BlogReaderPage({ params }) {
                 {/* author profile byline */}
                 <div className="flex items-center justify-between pt-2">
                     <Link
-                        href={`/profile/${blog.author?._id?.toString()}`}
+                        href={`/profile/${authorHandle}`}
                         className="flex items-center gap-3 group"
                     >
                         {/* author avatar thumbnail */}
-                        <div className="h-11 w-11 rounded-full border border-border bg-surface-hover overflow-hidden flex items-center justify-center shrink-0">
+                        <div className="h-11 w-11 rounded-full border border-border bg-surface-elevated overflow-hidden flex items-center justify-center shrink-0">
                             {blog.author?.avatar ? (
                                 <img
                                     src={blog.author.avatar}
@@ -169,7 +173,7 @@ export default async function BlogReaderPage({ params }) {
                                     className="h-full w-full object-cover"
                                 />
                             ) : (
-                                <span className="text-sm font-bold text-muted">
+                                <span className="text-sm font-bold text-accent">
                                     {blog.author?.name?.[0]?.toUpperCase() || "A"}
                                 </span>
                             )}
@@ -181,7 +185,7 @@ export default async function BlogReaderPage({ params }) {
                                 {blog.author?.name}
                             </p>
                             <p className="text-xs text-muted">
-                                Published on {publishedDate}
+                                Published {publishedDate} • {blog.viewsCount} reads
                             </p>
                         </div>
                     </Link>
@@ -190,7 +194,7 @@ export default async function BlogReaderPage({ params }) {
                     {isAuthor && (
                         <Link
                             href={`/write/${blog._id.toString()}`}
-                            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
+                            className="rounded-lg border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
                         >
                             Edit Article
                         </Link>
@@ -203,14 +207,14 @@ export default async function BlogReaderPage({ params }) {
               rendered directly from server as html without sending raw json to client
             */}
             <section
-                className="prose prose-neutral dark:prose-invert max-w-none text-foreground leading-relaxed space-y-4 text-base sm:text-lg"
+                className="editorial-prose max-w-none"
                 dangerouslySetInnerHTML={{ __html: blog.content }}
             />
 
             {/* author sign-off footer card */}
-            <footer className="pt-10 border-t border-border">
-                <div className="rounded-xl border border-border bg-surface p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
-                    <div className="h-14 w-14 rounded-full border border-border bg-surface-hover overflow-hidden flex items-center justify-center shrink-0">
+            <footer className="pt-10 border-t border-border space-y-4">
+                <div className="rounded-2xl border border-border bg-surface-elevated/70 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
+                    <div className="h-14 w-14 rounded-full border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0">
                         {blog.author?.avatar ? (
                             <img
                                 src={blog.author.avatar}
@@ -218,14 +222,14 @@ export default async function BlogReaderPage({ params }) {
                                 className="h-full w-full object-cover"
                             />
                         ) : (
-                            <span className="text-lg font-bold text-muted">
+                            <span className="text-lg font-bold text-accent">
                                 {blog.author?.name?.[0]?.toUpperCase() || "A"}
                             </span>
                         )}
                     </div>
 
                     <div className="space-y-1 flex-1">
-                        <h3 className="text-base font-semibold text-foreground">
+                        <h3 className="font-serif text-lg font-semibold text-foreground">
                             Written by {blog.author?.name}
                         </h3>
                         {blog.author?.bio && (
@@ -236,10 +240,10 @@ export default async function BlogReaderPage({ params }) {
                     </div>
 
                     <Link
-                        href={`/profile/${blog.author?._id?.toString()}`}
-                        className="rounded-lg bg-surface-hover px-4 py-2 text-xs font-medium text-foreground hover:bg-border transition-colors self-start sm:self-auto"
+                        href={`/profile/${authorHandle}`}
+                        className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors self-start sm:self-auto"
                     >
-                        View Profile
+                        View Profile →
                     </Link>
                 </div>
 

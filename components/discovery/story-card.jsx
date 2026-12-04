@@ -1,8 +1,8 @@
 /**
  * story discovery card — components/discovery/story-card.jsx
  *
- * reusable editorial card displaying serialized story metadata,
- * curation badges, genre pills, author link, and reading/overview ctas.
+ * literary book-folio card displaying serialized story metadata,
+ * curation highlights, genre links, author attribution, and reading ctas.
  */
 
 import Link from "next/link"
@@ -18,20 +18,27 @@ import { ROUTES } from "@/lib/constants/routes"
 export default function StoryCard({ story }) {
     const authorHandle = story.author?.username || story.author?._id?.toString()
     const visibleGenres = (story.genres || []).slice(0, 3)
+    const isSpotlight = Boolean(story.isPlatformStory || story.isFeatured)
 
     return (
-        <article className="rounded-xl border border-border bg-surface p-5 flex flex-col justify-between gap-4 hover:border-border-hover transition-colors">
-            <div className="space-y-3">
-                {/* status and curation badges */}
+        <article
+            className={`group rounded-xl border bg-surface p-6 flex flex-col justify-between gap-5 transition-all hover:-translate-y-0.5 hover:border-border-hover hover:shadow-sm ${
+                isSpotlight
+                    ? "border-border border-l-2 border-l-brass"
+                    : "border-border"
+            }`}
+        >
+            <div className="space-y-3.5">
+                {/* curation badges & chapter count */}
                 <div className="flex flex-wrap items-center gap-2">
                     {story.isPlatformStory && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-warning/30 bg-warning/10 text-warning">
-                            StoryBlogs Original
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-brass/35 bg-brass-surface text-brass">
+                            Original
                         </span>
                     )}
                     {story.isFeatured && (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-accent/30 bg-accent/10 text-accent">
-                            Platform Pick
+                        <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider border border-brass/35 bg-brass-surface text-brass">
+                            ★ Pick
                         </span>
                     )}
                     {story.isFreePreview && (
@@ -39,16 +46,16 @@ export default function StoryCard({ story }) {
                             Ch. 1 Free
                         </span>
                     )}
-                    <span className="text-[11px] text-muted ml-auto">
-                        {story.chaptersCount || 0} chapters
+                    <span className="text-[11px] text-muted ml-auto font-mono">
+                        {story.chaptersCount || 0} ch
                     </span>
                 </div>
 
-                {/* story title */}
-                <h3 className="text-base font-bold text-foreground leading-snug">
+                {/* serif book title */}
+                <h3 className="font-serif text-xl font-semibold text-foreground leading-snug tracking-tight">
                     <Link
                         href={`/story/${story.slug}`}
-                        className="hover:text-accent transition-colors"
+                        className="group-hover:text-accent transition-colors"
                     >
                         {story.title}
                     </Link>
@@ -59,14 +66,14 @@ export default function StoryCard({ story }) {
                     {story.synopsis}
                 </p>
 
-                {/* clickable genre taxonomy pills */}
+                {/* genre pills */}
                 {visibleGenres.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 pt-0.5">
                         {visibleGenres.map((genreName) => (
                             <Link
                                 key={genreName}
                                 href={`${ROUTES.STORIES}?genre=${encodeURIComponent(genreName)}`}
-                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border border-border bg-background text-muted hover:text-foreground hover:border-border-hover transition-colors"
+                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-medium border border-border bg-surface-elevated text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
                             >
                                 {genreName}
                             </Link>
@@ -75,9 +82,12 @@ export default function StoryCard({ story }) {
                 )}
             </div>
 
-            {/* card footer metadata & action links */}
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-border text-xs">
+            {/* card footer byline & quick links */}
+            <div className="flex items-center justify-between gap-3 pt-3.5 border-t border-border text-xs">
                 <div className="flex items-center gap-2 text-muted min-w-0">
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-surface-elevated border border-border text-[10px] font-semibold text-foreground-secondary shrink-0">
+                        {story.author?.name?.[0]?.toUpperCase() || "W"}
+                    </span>
                     {authorHandle ? (
                         <Link
                             href={`/profile/${authorHandle}`}
@@ -88,15 +98,13 @@ export default function StoryCard({ story }) {
                     ) : (
                         <span>StoryBlogs Writer</span>
                     )}
-                    <span>•</span>
-                    <span>{story.viewsCount || 0} views</span>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0 font-medium">
                     {(story.chaptersCount || 0) > 0 && (
                         <Link
                             href={`/story/${story.slug}/chapter/1`}
-                            className="text-foreground hover:text-accent transition-colors"
+                            className="text-muted hover:text-foreground transition-colors"
                         >
                             Ch. 1
                         </Link>
@@ -105,7 +113,7 @@ export default function StoryCard({ story }) {
                         href={`/story/${story.slug}`}
                         className="text-accent hover:text-accent-hover transition-colors"
                     >
-                        Overview →
+                        Read →
                     </Link>
                 </div>
             </div>

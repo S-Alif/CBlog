@@ -30,11 +30,14 @@ export default async function AdminSeoPage() {
     return (
         <div className="max-w-5xl mx-auto px-4 sm:px-8 py-10 space-y-8">
             {/* header summary */}
-            <div className="space-y-2 border-b border-border pb-5">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <div className="space-y-1.5 border-t-2 border-foreground/85 pt-4 pb-2">
+                <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                    Search &amp; Social Cards
+                </span>
+                <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                     Platform SEO &amp; OpenGraph
                 </h1>
-                <p className="text-sm text-muted max-w-2xl">
+                <p className="text-xs text-muted max-w-2xl leading-relaxed">
                     Configure per-page titles, descriptions, indexing rules, and uploaded OpenGraph branding banners.
                     Blog posts and serialized stories inherit the Homepage banner automatically when authors leave their share image blank.
                 </p>

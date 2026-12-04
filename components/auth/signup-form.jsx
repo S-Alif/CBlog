@@ -139,36 +139,46 @@ export default function SignupForm() {
                 )}
             </div>
 
-            {/* account role selector radio options */}
+            {/* account role selector editorial cards */}
             <div className="space-y-2">
                 <label className="block text-sm font-medium text-foreground">
-                    I want to
+                    How do you plan to use StoryBlogs?
                 </label>
-                <div className="flex gap-4">
-                    {/* reader role option */}
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                            type="radio"
-                            name="role"
-                            value="reader"
-                            defaultChecked
-                            className="text-accent focus:ring-accent"
-                        />
-                        <span className="text-sm text-foreground-secondary">
-                            Read content
+                <div className="grid grid-cols-2 gap-3">
+                    {/* reader role card */}
+                    <label className="rounded-xl border border-border bg-background p-3.5 cursor-pointer hover:border-border-hover has-[:checked]:border-accent has-[:checked]:bg-accent/5 transition-colors flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="radio"
+                                name="role"
+                                value="reader"
+                                defaultChecked
+                                className="text-accent focus:ring-accent"
+                            />
+                            <span className="text-xs font-semibold text-foreground">
+                                Reader
+                            </span>
+                        </div>
+                        <span className="text-[11px] text-muted leading-snug">
+                            Read essays &amp; unlock serialized books
                         </span>
                     </label>
 
-                    {/* writer role option */}
-                    <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                            type="radio"
-                            name="role"
-                            value="writer"
-                            className="text-accent focus:ring-accent"
-                        />
-                        <span className="text-sm text-foreground-secondary">
-                            Write & read
+                    {/* writer role card */}
+                    <label className="rounded-xl border border-border bg-background p-3.5 cursor-pointer hover:border-border-hover has-[:checked]:border-accent has-[:checked]:bg-accent/5 transition-colors flex flex-col gap-1">
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="radio"
+                                name="role"
+                                value="writer"
+                                className="text-accent focus:ring-accent"
+                            />
+                            <span className="text-xs font-semibold text-foreground">
+                                Writer &amp; Reader
+                            </span>
+                        </div>
+                        <span className="text-[11px] text-muted leading-snug">
+                            Publish blogs, serials &amp; earn 70%
                         </span>
                     </label>
                 </div>

@@ -6,6 +6,7 @@
  */
 
 import Link from "next/link"
+import ThemeToggle from "@/components/layout/theme-toggle"
 import { requireRole, getCurrentUser } from "@/lib/auth/permissions"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import {
@@ -56,71 +57,80 @@ export default async function AdminLayout({ children }) {
     return (
         <div className="min-h-screen flex flex-col bg-background text-foreground">
             {/* staff top navigation bar */}
-            <header className="border-b border-border bg-surface px-4 sm:px-8 py-3.5 flex items-center justify-between">
-                <div className="flex items-center gap-6">
-                    {/* staff brand title */}
-                    <div className="flex items-center gap-2.5">
-                        <span className="h-2 w-2 rounded-full bg-accent animate-pulse" />
-                        <span className="font-bold text-sm tracking-tight text-foreground">
-                            StoryBlogs Staff Hub
-                        </span>
+            <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-md">
+                <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-6 overflow-x-auto">
+                        {/* staff brand title */}
+                        <Link
+                            href={ROUTES.ADMIN_MODERATION}
+                            className="flex items-center gap-2 shrink-0"
+                        >
+                            <span className="inline-flex h-6 w-6 items-center justify-center rounded bg-accent text-accent-foreground font-serif text-sm font-bold">
+                                S
+                            </span>
+                            <span className="font-serif text-base font-semibold tracking-tight text-foreground">
+                                Operations
+                            </span>
+                        </Link>
+
+                        {/* permission-gated navigation tabs */}
+                        <nav className="flex items-center gap-5 text-xs font-medium whitespace-nowrap">
+                            {canModerateBlogs && (
+                                <Link
+                                    href={ROUTES.ADMIN_MODERATION}
+                                    className="text-muted hover:text-accent transition-colors"
+                                >
+                                    Moderation
+                                </Link>
+                            )}
+                            {canReviewReports && (
+                                <Link
+                                    href={ROUTES.ADMIN_REPORTS}
+                                    className="text-muted hover:text-accent transition-colors"
+                                >
+                                    Reports
+                                </Link>
+                            )}
+                            {canCurateStories && (
+                                <Link
+                                    href={ROUTES.ADMIN_STORIES}
+                                    className="text-muted hover:text-accent transition-colors"
+                                >
+                                    Platform &amp; Picks
+                                </Link>
+                            )}
+                            {canManageSeo && (
+                                <Link
+                                    href={ROUTES.ADMIN_SEO}
+                                    className="text-muted hover:text-accent transition-colors"
+                                >
+                                    SEO &amp; Meta
+                                </Link>
+                            )}
+                        </nav>
                     </div>
 
-                    {/* permission-gated navigation tabs */}
-                    <nav className="flex items-center gap-4 text-xs font-medium">
-                        {canModerateBlogs && (
-                            <Link
-                                href={ROUTES.ADMIN_MODERATION}
-                                className="text-foreground hover:text-accent transition-colors"
-                            >
-                                Blog Moderation
-                            </Link>
-                        )}
-                        {canReviewReports && (
-                            <Link
-                                href={ROUTES.ADMIN_REPORTS}
-                                className="text-foreground hover:text-accent transition-colors"
-                            >
-                                Reported Content
-                            </Link>
-                        )}
-                        {canCurateStories && (
-                            <Link
-                                href={ROUTES.ADMIN_STORIES}
-                                className="text-foreground hover:text-accent transition-colors"
-                            >
-                                Platform & Picks
-                            </Link>
-                        )}
-                        {canManageSeo && (
-                            <Link
-                                href={ROUTES.ADMIN_SEO}
-                                className="text-foreground hover:text-accent transition-colors"
-                            >
-                                SEO &amp; Meta
-                            </Link>
-                        )}
-                    </nav>
-                </div>
+                    {/* staff user profile summary, theme toggle & exit */}
+                    <div className="flex items-center gap-3 shrink-0">
+                        <ThemeToggle />
 
-                {/* staff user profile summary & exit */}
-                <div className="flex items-center gap-4">
-                    <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted hidden sm:inline">
-                            {currentUser?.name || "Staff Member"}
-                        </span>
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border uppercase tracking-wider ${currentBadge}`}>
-                            {ROLE_LABELS[primaryRole] || primaryRole}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            <span className="text-xs text-muted hidden md:inline">
+                                {currentUser?.name || "Staff Member"}
+                            </span>
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border uppercase tracking-wider ${currentBadge}`}>
+                                {ROLE_LABELS[primaryRole] || primaryRole}
+                            </span>
+                        </div>
+
+                        {/* return to main site */}
+                        <Link
+                            href={ROUTES.HOME}
+                            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
+                        >
+                            Public Site ↗
+                        </Link>
                     </div>
-
-                    {/* return to main site */}
-                    <Link
-                        href={ROUTES.HOME}
-                        className="text-xs text-muted hover:text-foreground transition-colors border-l border-border pl-4"
-                    >
-                        Exit to Site ↗
-                    </Link>
                 </div>
             </header>
 

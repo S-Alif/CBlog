@@ -29,20 +29,23 @@ export default async function WriteBlogPage() {
     return (
         <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
             {/* write page header bar */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
+            <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4 pb-2">
                 <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                        Editorial Composer
+                    </span>
+                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                         Create Article
                     </h1>
                     <p className="text-xs text-muted">
-                        Publish your ideas freely to the StoryBlogs community.
+                        Publish your essays freely to the StoryBlogs community.
                     </p>
                 </div>
 
                 {/* link to personal blog dashboard */}
                 <Link
                     href="/write/my-blogs"
-                    className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
+                    className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
                 >
                     View My Articles →
                 </Link>

@@ -179,13 +179,16 @@ export default async function ReportsQueuePage({ searchParams }) {
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
             {/* header section */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t-2 border-foreground/85 pt-4">
+                <div className="space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-destructive">
+                        Trust &amp; Safety
+                    </span>
+                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                         Reported Content Queue
                     </h1>
-                    <p className="text-sm text-muted">
-                        Content reaching {REPORT_ESCALATION_THRESHOLD}+ unique reports is escalated automatically for priority review.
+                    <p className="text-xs text-muted">
+                        Content reaching {REPORT_ESCALATION_THRESHOLD}+ unique reports escalates automatically for review.
                     </p>
                 </div>
             </div>

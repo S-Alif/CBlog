@@ -40,19 +40,22 @@ export default async function MyStoriesPage() {
     return (
         <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
             {/* dashboard header bar */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
+            <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4 pb-2">
                 <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
+                        Fiction Catalog
+                    </span>
+                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                         My Serialized Stories
                     </h1>
                     <p className="text-xs text-muted">
-                        Publish episodic fiction, manage chapters, and earn from readers.
+                        Publish episodic fiction, manage encrypted chapters, and earn 70% from readers.
                     </p>
                 </div>
 
                 <Link
                     href="/write/stories"
-                    className="rounded-lg bg-accent px-4 py-2 text-xs font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
+                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
                 >
                     + New Story
                 </Link>

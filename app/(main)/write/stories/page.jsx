@@ -30,19 +30,22 @@ export default async function NewStoryPage() {
     return (
         <div className="max-w-3xl mx-auto px-4 py-12 space-y-8">
             {/* header bar */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
+            <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4 pb-2">
                 <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
+                        Fiction Builder
+                    </span>
+                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                         Create New Story
                     </h1>
                     <p className="text-xs text-muted">
-                        Set up your book details. You will be able to add chapters right after saving.
+                        Set up your book jacket details. You can add encrypted chapters right after saving.
                     </p>
                 </div>
 
                 <Link
                     href="/write/my-stories"
-                    className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
+                    className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
                 >
                     ← My Stories
                 </Link>

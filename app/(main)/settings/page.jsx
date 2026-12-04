@@ -64,19 +64,22 @@ async function SettingsContent() {
  */
 export default function SettingsPage() {
     return (
-        <div className="max-w-2xl mx-auto px-4 py-12">
+        <div className="max-w-2xl mx-auto px-4 py-12 space-y-8">
             {/* page title header */}
-            <div className="space-y-1 mb-8">
-                <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            <div className="space-y-1 border-t-2 border-foreground/85 pt-4">
+                <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                    Account Preferences
+                </span>
+                <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                     Profile Settings
                 </h1>
-                <p className="text-sm text-muted">
-                    Update your personal information, public avatar, and author biography.
+                <p className="text-xs text-muted">
+                    Update your personal details, public avatar, and author biography.
                 </p>
             </div>
 
             {/* settings card wrapper */}
-            <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
+            <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 shadow-2xs">
                 <Suspense
                     fallback={
                         <div className="py-12 text-center text-sm text-muted">

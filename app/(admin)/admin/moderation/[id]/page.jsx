@@ -187,7 +187,7 @@ export default async function ReviewArticlePage({ params }) {
                         </span>
                     </div>
 
-                    <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+                    <h1 className="font-serif text-2xl sm:text-4xl font-semibold tracking-tight text-foreground">
                         {blog.title}
                     </h1>
 
@@ -200,7 +200,7 @@ export default async function ReviewArticlePage({ params }) {
 
                 {/* rendered article html body */}
                 <div
-                    className="prose prose-neutral dark:prose-invert max-w-none text-foreground leading-relaxed space-y-4"
+                    className="editorial-prose max-w-none"
                     dangerouslySetInnerHTML={{ __html: blog.content }}
                 />
             </article>

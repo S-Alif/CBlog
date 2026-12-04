@@ -154,9 +154,12 @@ export default function StoriesDiscoveryPage({ searchParams }) {
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
             {/* page title header */}
-            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-border pb-6">
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-t-2 border-foreground/85 pt-5 pb-2">
                 <div className="space-y-1.5">
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                        Fiction Catalog
+                    </span>
+                    <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-foreground">
                         Serialized Stories
                     </h1>
                     <p className="text-sm text-muted max-w-2xl">
@@ -166,7 +169,7 @@ export default function StoriesDiscoveryPage({ searchParams }) {
 
                 <Link
                     href={ROUTES.SUBSCRIBE}
-                    className="shrink-0 rounded-lg border border-accent/30 bg-accent/10 px-4 py-2 text-xs font-semibold text-accent hover:bg-accent/20 transition-colors"
+                    className="shrink-0 rounded-lg border border-brass/35 bg-brass-surface px-4 py-2 text-xs font-semibold text-brass hover:opacity-90 transition-opacity"
                 >
                     Unlock 3 Stories/mo ($3.99) →
                 </Link>

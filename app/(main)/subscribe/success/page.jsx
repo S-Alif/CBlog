@@ -40,11 +40,11 @@ async function SubscribeSuccessContent({ searchParams }) {
     )
 
     return (
-        <div className="max-w-md text-center space-y-6">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6 shadow-2xs">
             {/* success icon */}
-            <div className="w-16 h-16 mx-auto rounded-full bg-success/10 border border-success/20 flex items-center justify-center">
+            <div className="w-14 h-14 mx-auto rounded-full bg-success/10 border border-success/25 flex items-center justify-center">
                 <svg
-                    className="w-8 h-8 text-success"
+                    className="w-7 h-7 text-success"
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -59,14 +59,14 @@ async function SubscribeSuccessContent({ searchParams }) {
             </div>
 
             <div className="space-y-2">
-                <h1 className="text-2xl font-bold text-foreground">
-                    You&rsquo;re subscribed!
+                <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground">
+                    You&rsquo;re subscribed
                 </h1>
 
-                <p className="text-muted text-sm leading-relaxed">
-                    Your subscription is now active. You have{" "}
-                    <strong className="text-foreground">3 story slots</strong>{" "}
-                    available this month. Enjoy reading.
+                <p className="text-muted text-xs leading-relaxed">
+                    Your Monthly Pass is now active. You have{" "}
+                    <strong className="text-foreground">3 story unlock slots</strong>{" "}
+                    ready for this month.
                 </p>
             </div>
 
@@ -74,13 +74,13 @@ async function SubscribeSuccessContent({ searchParams }) {
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
                 <Link
                     href={ROUTES.STORIES}
-                    className="px-5 py-2.5 rounded-lg bg-accent text-white font-medium hover:bg-accent-hover transition-colors text-sm"
+                    className="px-5 py-2.5 rounded-lg bg-accent text-accent-foreground font-semibold hover:bg-accent-hover transition-colors text-xs"
                 >
                     Browse Stories
                 </Link>
                 <Link
                     href={ROUTES.HOME}
-                    className="px-5 py-2.5 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
+                    className="px-5 py-2.5 rounded-lg border border-border bg-background text-xs font-semibold text-foreground hover:bg-surface-hover transition-colors"
                 >
                     My Library
                 </Link>

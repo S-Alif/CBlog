@@ -128,15 +128,15 @@ export default function StoryPurchaseBox({
     }
 
     return (
-        <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-6">
+        <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 space-y-6 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-bold text-foreground">
-                            Story Access & Purchasing
+                        <h2 className="font-serif text-xl font-semibold text-foreground">
+                            Story Access &amp; Purchasing
                         </h2>
                         {hasPaidChapters && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border bg-accent/10 text-accent border-accent/20">
+                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold border bg-accent/10 text-accent border-accent/25">
                                 {discountPercent}% Full Story Discount
                             </span>
                         )}
@@ -284,7 +284,7 @@ export default function StoryPurchaseBox({
 
             {/* purchase terms and subscription notes */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-border text-xs">
-                <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
+                <div className="rounded-xl bg-surface-elevated p-3.5 space-y-1">
                     <span className="font-semibold text-foreground block">
                         ✓ Lifetime Access
                     </span>
@@ -293,7 +293,7 @@ export default function StoryPurchaseBox({
                     </p>
                 </div>
 
-                <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
+                <div className="rounded-xl bg-surface-elevated p-3.5 space-y-1">
                     <span className="font-semibold text-foreground block">
                         ✓ Monthly Purchase Cap
                     </span>
@@ -302,7 +302,7 @@ export default function StoryPurchaseBox({
                     </p>
                 </div>
 
-                <div className="rounded-lg bg-surface-hover/50 p-3 space-y-1">
+                <div className="rounded-xl bg-surface-elevated p-3.5 space-y-1">
                     <span className="font-semibold text-foreground block">
                         {isPlatformStory ? "✓ Platform Original" : "✓ $3.99/mo Monthly Pass"}
                     </span>

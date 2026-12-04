@@ -44,7 +44,7 @@ export default function TiptapEditor({
         content: initialContent,
         editorProps: {
             attributes: {
-                class: "min-h-[350px] p-4 focus:outline-none text-foreground leading-relaxed",
+                class: "editorial-prose min-h-[380px] p-5 sm:p-7 focus:outline-none",
             },
         },
         onUpdate: ({ editor: activeEditor }) => {
@@ -92,9 +92,9 @@ export default function TiptapEditor({
         }`
 
     return (
-        <div className="rounded-lg border border-border bg-surface overflow-hidden">
+        <div className="rounded-xl border border-border bg-surface overflow-hidden">
             {/* toolbar action bar */}
-            <div className="flex flex-wrap items-center gap-1 border-b border-border bg-surface-hover p-2">
+            <div className="flex flex-wrap items-center gap-1 border-b border-border bg-surface-elevated p-2">
                 {/* bold toggle */}
                 <button
                     type="button"

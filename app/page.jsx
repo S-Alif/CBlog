@@ -1,9 +1,9 @@
 /**
  * discovery & editorial homepage — app/page.jsx
  *
- * public landing portal showcasing platform originals, featured writer picks,
- * genre/tag discovery pills, popular stories, latest blogs, and an active
- * member library bar alongside a collapsible dev testing drawer.
+ * literary magazine landing page showcasing platform originals, featured picks,
+ * genre/tag browse pills, serialized stories, community essays, and a collapsible
+ * development quick-reference drawer.
  */
 
 import { Suspense } from "react"
@@ -106,7 +106,7 @@ const ONBOARDING_TEST_ACCOUNTS = [
 ]
 
 /**
- * renders the authenticated member's quick library & role summary bar if signed in.
+ * renders authenticated member status strip and purchased/unlocked library.
  *
  * @returns {Promise<JSX.Element|null>} member snapshot or null for guests
  */
@@ -124,10 +124,10 @@ async function MemberLibraryBanner() {
     const library = await getUserLibrary(currentUser._id.toString())
 
     return (
-        <section className="rounded-2xl border border-border bg-surface p-6 space-y-5">
+        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-7 space-y-5 shadow-2xs">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border pb-4">
                 <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="text-sm font-bold text-foreground">
+                    <span className="font-serif text-lg font-semibold text-foreground">
                         Welcome back, {currentUser.name}
                     </span>
 
@@ -171,9 +171,9 @@ async function MemberLibraryBanner() {
                     {isStaff && (
                         <Link
                             href={ROUTES.ADMIN_MODERATION}
-                            className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-1.5 text-warning hover:bg-warning/20 transition-colors"
+                            className="rounded-lg border border-brass/35 bg-brass-surface px-3 py-1.5 text-brass font-semibold hover:opacity-90 transition-opacity"
                         >
-                            Staff Hub →
+                            Staff Portal →
                         </Link>
                     )}
                 </div>
@@ -188,7 +188,7 @@ async function MemberLibraryBanner() {
 }
 
 /**
- * renders public discovery feeds, curated spotlights, taxonomy pills, and dev drawer.
+ * renders curated spotlights, taxonomy bar, popular stories, latest blogs, and dev drawer.
  *
  * @returns {Promise<JSX.Element>} rendered discovery catalog sections
  */
@@ -218,37 +218,37 @@ async function HomepageFeedContent() {
     const showDevDrawer = !isProductionEnv()
 
     return (
-        <div className="space-y-14">
+        <div className="space-y-16">
             {/* curated platform originals & featured writer picks */}
             {spotlightStories.length > 0 && (
-                <section className="space-y-5">
-                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-border pb-3">
-                        <div>
-                            <h2 className="text-xl font-bold tracking-tight text-foreground">
+                <section className="space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-t-2 border-foreground/85 pt-4">
+                        <div className="space-y-1">
+                            <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
+                                Editorial Selection
+                            </span>
+                            <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                                 Curated Spotlight
                             </h2>
-                            <p className="text-xs text-muted">
-                                StoryBlogs Originals and writer stories featured as Platform Picks.
-                            </p>
                         </div>
 
                         <div className="flex items-center gap-4 text-xs font-medium">
                             <Link
                                 href={`${ROUTES.STORIES}?filter=originals`}
-                                className="text-foreground hover:text-accent transition-colors"
+                                className="text-muted hover:text-foreground transition-colors"
                             >
                                 Originals
                             </Link>
                             <Link
                                 href={`${ROUTES.STORIES}?filter=featured`}
-                                className="text-accent hover:text-accent-hover transition-colors"
+                                className="text-accent hover:text-accent-hover transition-colors font-semibold"
                             >
                                 All Featured Picks →
                             </Link>
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {spotlightStories.map((story) => (
                             <StoryCard
                                 key={story._id.toString()}
@@ -259,98 +259,89 @@ async function HomepageFeedContent() {
                 </section>
             )}
 
-            {/* browse by genres and tags strip */}
+            {/* browse by genre & topic index */}
             {(discovery.topGenres.length > 0 || discovery.topTags.length > 0) && (
-                <section className="rounded-2xl border border-border bg-surface p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {/* story genres */}
+                <section className="rounded-2xl border border-border bg-surface-elevated/70 p-6 sm:p-7 grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                                Explore Story Genres
+                            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+                                Fiction Genres
                             </h2>
                             <Link
                                 href={ROUTES.STORIES}
                                 className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
                             >
-                                All Genres →
+                                Browse All →
                             </Link>
                         </div>
 
-                        {discovery.topGenres.length === 0 ? (
-                            <p className="text-xs text-muted">No story genres published yet.</p>
-                        ) : (
-                            <div className="flex flex-wrap gap-2">
-                                {discovery.topGenres.map((genreItem) => (
-                                    <Link
-                                        key={genreItem.name}
-                                        href={`${ROUTES.STORIES}?genre=${encodeURIComponent(genreItem.name)}`}
-                                        className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
-                                    >
-                                        {genreItem.name} <span className="text-muted">({genreItem.count})</span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {discovery.topGenres.map((genreItem) => (
+                                <Link
+                                    key={genreItem.name}
+                                    href={`${ROUTES.STORIES}?genre=${encodeURIComponent(genreItem.name)}`}
+                                    className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
+                                >
+                                    {genreItem.name} <span className="text-muted">({genreItem.count})</span>
+                                </Link>
+                            ))}
+                        </div>
                     </div>
 
-                    {/* blog topic tags */}
                     <div className="space-y-3">
                         <div className="flex items-center justify-between">
-                            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
-                                Popular Blog Topics
+                            <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+                                Essay Topics
                             </h2>
                             <Link
                                 href={ROUTES.BLOGS}
                                 className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
                             >
-                                All Topics →
+                                Browse All →
                             </Link>
                         </div>
 
-                        {discovery.topTags.length === 0 ? (
-                            <p className="text-xs text-muted">No article tags published yet.</p>
-                        ) : (
-                            <div className="flex flex-wrap gap-2">
-                                {discovery.topTags.map((tagItem) => (
-                                    <Link
-                                        key={tagItem.name}
-                                        href={`${ROUTES.BLOGS}?tag=${encodeURIComponent(tagItem.name)}`}
-                                        className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
-                                    >
-                                        #{tagItem.name} <span className="text-muted">({tagItem.count})</span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
+                        <div className="flex flex-wrap gap-2">
+                            {discovery.topTags.map((tagItem) => (
+                                <Link
+                                    key={tagItem.name}
+                                    href={`${ROUTES.BLOGS}?tag=${encodeURIComponent(tagItem.name)}`}
+                                    className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
+                                >
+                                    #{tagItem.name} <span className="text-muted">({tagItem.count})</span>
+                                </Link>
+                            ))}
+                        </div>
                     </div>
                 </section>
             )}
 
             {/* popular serialized stories feed */}
-            <section className="space-y-5">
-                <div className="flex items-end justify-between border-b border-border pb-3">
-                    <div>
-                        <h2 className="text-xl font-bold tracking-tight text-foreground">
-                            Popular Serialized Stories
+            <section className="space-y-6">
+                <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4">
+                    <div className="space-y-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                            Serialized Fiction
+                        </span>
+                        <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                            Popular Stories
                         </h2>
-                        <p className="text-xs text-muted">
-                            Read Chapter 1 previews or unlock full adventures per chapter or via Monthly Pass.
-                        </p>
                     </div>
+
                     <Link
                         href={ROUTES.STORIES}
                         className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
                     >
-                        Browse All Stories →
+                        All Stories →
                     </Link>
                 </div>
 
                 {discovery.popularStories.length === 0 ? (
                     <div className="rounded-xl border border-dashed border-border bg-surface p-10 text-center text-sm text-muted">
-                        No published stories yet. Sign in as a writer or run <code className="px-1.5 py-0.5 rounded bg-background border border-border text-foreground">npm run seed</code>.
+                        No published stories yet. Sign in as a writer or run <code className="px-1.5 py-0.5 rounded bg-surface-elevated border border-border text-foreground">npm run seed</code>.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {discovery.popularStories.map((story) => (
                             <StoryCard
                                 key={story._id.toString()}
@@ -362,21 +353,22 @@ async function HomepageFeedContent() {
             </section>
 
             {/* latest community free blogs */}
-            <section className="space-y-5">
-                <div className="flex items-end justify-between border-b border-border pb-3">
-                    <div>
-                        <h2 className="text-xl font-bold tracking-tight text-foreground">
-                            Latest Free Blogs &amp; Essays
+            <section className="space-y-6">
+                <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4">
+                    <div className="space-y-1">
+                        <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                            Community Perspectives
+                        </span>
+                        <h2 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                            Latest Free Blogs
                         </h2>
-                        <p className="text-xs text-muted">
-                            Always free to read. Written by StoryBlogs creators and verified by our editorial team.
-                        </p>
                     </div>
+
                     <Link
                         href={ROUTES.BLOGS}
                         className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
                     >
-                        Browse All Blogs →
+                        All Essays →
                     </Link>
                 </div>
 
@@ -385,7 +377,7 @@ async function HomepageFeedContent() {
                         No published articles yet. Visit <Link href={ROUTES.WRITE_BLOG} className="text-accent underline">Write Blog</Link> to draft the first post.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {discovery.latestBlogs.map((blog) => (
                             <BlogCard
                                 key={blog._id.toString()}
@@ -406,7 +398,7 @@ async function HomepageFeedContent() {
                     <div className="space-y-4 pt-3 border-t border-border">
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
                             <span>
-                                Seed database with <code className="px-1.5 py-0.5 rounded bg-background border border-border text-foreground">npm run seed</code> — check terminal output for shared password.
+                                Seed database with <code className="px-1.5 py-0.5 rounded bg-surface-elevated border border-border text-foreground">npm run seed</code> — check terminal output for shared password.
                             </span>
                             <span className="font-mono">
                                 Coupons: HARBOR20, NEON15
@@ -472,7 +464,7 @@ async function HomepageFeedContent() {
 }
 
 /**
- * public homepage shell combining navbar, editorial hero, library, discovery feeds, and footer.
+ * public homepage shell combining masthead, asymmetric editorial hero, member library, and feeds.
  *
  * @returns {JSX.Element} homepage route view
  */
@@ -481,66 +473,118 @@ export default function HomePage() {
         <div className="flex flex-1 flex-col">
             <SiteHeader />
 
-            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 space-y-12">
-                {/* editorial hero & unified search prompt */}
-                <section className="rounded-2xl border border-border bg-surface p-8 sm:p-12 space-y-6">
-                    <div className="max-w-2xl space-y-4">
-                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border border-accent/25 bg-accent/10 text-accent">
-                            Blogs are free • Serialized fiction supports writers directly
-                        </span>
+            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-12">
+                {/* asymmetric magazine hero */}
+                <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                    {/* primary editorial pitch & search */}
+                    <div className="lg:col-span-7 rounded-2xl border border-border bg-surface p-8 sm:p-10 flex flex-col justify-between gap-7">
+                        <div className="space-y-4">
+                            <span className="inline-flex items-center px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider border border-brass/30 bg-brass-surface text-brass">
+                                Independent Publishing
+                            </span>
 
-                        <h1 className="text-3xl sm:text-5xl font-bold tracking-tight text-foreground leading-tight">
-                            Independent stories, slow essays, and worlds worth owning.
-                        </h1>
+                            <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.08]">
+                                Stories worth owning. Essays free to share.
+                            </h1>
 
-                        <p className="text-sm sm:text-base text-muted leading-relaxed">
-                            Read community essays freely, preview Chapter 1 of serialized books, or unlock 3 stories every month with a $3.99 Monthly Pass.
-                        </p>
-                    </div>
+                            <p className="text-sm sm:text-base text-muted leading-relaxed max-w-xl">
+                                Discover long-form community articles at zero cost, sample opening chapters freely, and read protected serialized novels that pay authors 70% directly.
+                            </p>
+                        </div>
 
-                    {/* hero search + quick action buttons */}
-                    <div className="flex flex-col md:flex-row md:items-center gap-3 pt-2">
-                        <form
-                            action={ROUTES.STORIES}
-                            method="GET"
-                            className="flex flex-1 max-w-xl gap-2"
-                        >
-                            <input
-                                type="search"
-                                name="q"
-                                placeholder="Search stories by title, genre, or keyword..."
-                                aria-label="Search StoryBlogs"
-                                className="flex-1 rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
-                            />
-                            <button
-                                type="submit"
-                                className="rounded-lg bg-accent px-5 py-2.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors cursor-pointer"
+                        <div className="space-y-3">
+                            <form
+                                action={ROUTES.STORIES}
+                                method="GET"
+                                className="flex flex-col sm:flex-row gap-2.5"
                             >
-                                Search
-                            </button>
-                        </form>
+                                <input
+                                    type="search"
+                                    name="q"
+                                    placeholder="Search serialized fiction, genres, or keywords..."
+                                    aria-label="Search StoryBlogs"
+                                    className="flex-1 rounded-lg border border-border bg-background px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                                />
+                                <button
+                                    type="submit"
+                                    className="rounded-lg bg-accent px-5 py-2.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors cursor-pointer"
+                                >
+                                    Search Catalog
+                                </button>
+                            </form>
 
-                        <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
-                            <Link
-                                href={ROUTES.STORIES}
-                                className="rounded-lg border border-border px-4 py-2.5 text-foreground hover:border-accent hover:text-accent transition-colors"
-                            >
-                                Explore Stories
-                            </Link>
-                            <Link
-                                href={ROUTES.BLOGS}
-                                className="rounded-lg border border-border px-4 py-2.5 text-foreground hover:border-accent hover:text-accent transition-colors"
-                            >
-                                Read Free Blogs
-                            </Link>
-                            <Link
-                                href={ROUTES.SUBSCRIBE}
-                                className="rounded-lg border border-accent/30 bg-accent/10 px-4 py-2.5 text-accent hover:bg-accent/20 transition-colors"
-                            >
-                                $3.99 Monthly Pass
-                            </Link>
+                            <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium">
+                                <Link
+                                    href={ROUTES.STORIES}
+                                    className="text-foreground hover:text-accent transition-colors"
+                                >
+                                    Browse Stories →
+                                </Link>
+                                <Link
+                                    href={ROUTES.BLOGS}
+                                    className="text-foreground hover:text-accent transition-colors"
+                                >
+                                    Read Free Blogs →
+                                </Link>
+                                <Link
+                                    href={ROUTES.WRITE_BLOG}
+                                    className="text-muted hover:text-foreground transition-colors"
+                                >
+                                    Publish Your Writing →
+                                </Link>
+                            </div>
                         </div>
                     </div>
+
+                    {/* editorial pass folio */}
+                    <aside className="lg:col-span-5 rounded-2xl border border-border bg-surface-elevated p-8 flex flex-col justify-between gap-6">
+                        <div className="space-y-3">
+                            <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
+                                Monthly Reader Pass
+                            </span>
+                            <div className="flex items-baseline gap-1.5">
+                                <span className="font-serif text-4xl font-semibold text-foreground">
+                                    $3.99
+                                </span>
+                                <span className="text-xs text-muted">
+                                    / month • cancel anytime
+                                </span>
+                            </div>
+                            <p className="text-xs text-foreground-secondary leading-relaxed">
+                                Receive 3 story unlock slots each billing cycle. Short serials unlock in full; longer sagas unlock 3 chapters per slot.
+                            </p>
+                        </div>
+
+                        <ul className="space-y-2 text-xs text-foreground-secondary border-t border-border pt-4">
+                            <li className="flex items-center gap-2">
+                                <span className="text-accent font-bold">✓</span>
+                                <span>3 flexible story unlock slots every month</span>
+                            </li>
+                            <li className="flex items-center gap-2">
+                                <span className="text-accent font-bold">✓</span>
+                                <span>15% bundle discount on full book purchases</span>
+                            </li>
+                            <li className="flex items-center gap-2">
+                                <span className="text-accent font-bold">✓</span>
+                                <span>Direct 70% creator share on writer works</span>
+                            </li>
+                        </ul>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Link
+                                href={ROUTES.SUBSCRIBE}
+                                className="flex-1 text-center rounded-lg bg-accent px-4 py-2.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
+                            >
+                                Get Monthly Pass
+                            </Link>
+                            <Link
+                                href={ROUTES.SIGNUP}
+                                className="rounded-lg border border-border bg-surface px-4 py-2.5 text-xs font-semibold text-foreground hover:border-border-hover hover:bg-surface-hover transition-colors"
+                            >
+                                Join Free
+                            </Link>
+                        </div>
+                    </aside>
                 </section>
 
                 {/* active member library snapshot */}

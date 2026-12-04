@@ -21,6 +21,7 @@ import {
     buildContentSeoMetadata,
     getGlobalFallbackOgImage,
 } from "@/lib/seo/metadata"
+import { ROUTES } from "@/lib/constants/routes"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
 import ReportButton from "@/components/report/report-button"
 
@@ -141,57 +142,64 @@ export default async function StoryDetailsPage({ params }) {
             : null,
     ])
 
+    const authorHandle = story.author?.username || story.author?._id?.toString()
+
     return (
-        <div className="max-w-4xl mx-auto px-4 py-16 space-y-12">
-            {/* book overview hero */}
-            <div className="rounded-xl border border-border bg-surface p-6 sm:p-10 space-y-8">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-14 space-y-10">
+            {/* book jacket overview hero */}
+            <div className={`rounded-2xl border bg-surface p-6 sm:p-10 space-y-8 shadow-2xs ${
+                story.isPlatformStory || story.isFeatured
+                    ? "border-border border-l-4 border-l-brass"
+                    : "border-border"
+            }`}>
                 <div className="space-y-4">
                     {/* genre tags and status badges */}
                     <div className="flex flex-wrap items-center gap-2">
                         {story.isPlatformStory && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning/10 text-warning border border-warning/30">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-brass-surface text-brass border border-brass/35">
                                 StoryBlogs Original
                             </span>
                         )}
 
                         {story.isFeatured && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/15 text-accent border border-accent/30">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-brass-surface text-brass border border-brass/35">
                                 ★ Platform Pick
                             </span>
                         )}
 
                         {story.genres?.map((genre) => (
-                            <span
+                            <Link
                                 key={genre}
-                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-surface-hover text-foreground-secondary border border-border"
+                                href={`${ROUTES.STORIES}?genre=${encodeURIComponent(genre)}`}
+                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface-elevated text-foreground-secondary border border-border hover:border-accent hover:text-accent transition-colors"
                             >
                                 {genre}
-                            </span>
+                            </Link>
                         ))}
 
                         {story.isFreePreview && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent/10 text-accent border border-accent/20">
-                                Free Preview Available
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold bg-success/10 text-success border border-success/25">
+                                Free Ch. 1 Preview
                             </span>
                         )}
 
-                        <span className="text-xs text-muted ml-1">
-                            • {story.chaptersCount} chapters • {story.viewsCount} views
+                        <span className="text-xs text-muted font-mono ml-auto">
+                            {story.chaptersCount} ch • {story.viewsCount} views
                         </span>
                     </div>
 
-                    {/* story title */}
-                    <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-foreground leading-tight">
+                    {/* story serif title */}
+                    <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.1]">
                         {story.title}
                     </h1>
 
                     {/* author byline */}
                     <div className="flex items-center justify-between pt-2">
                         <Link
-                            href={`/profile/${story.author?._id?.toString()}`}
+                            href={`/profile/${authorHandle}`}
                             className="flex items-center gap-3 group"
                         >
-                            <div className="h-10 w-10 rounded-full border border-border bg-surface-hover overflow-hidden flex items-center justify-center shrink-0">
+                            <div className="h-10 w-10 rounded-full border border-border bg-surface-elevated overflow-hidden flex items-center justify-center shrink-0">
                                 {story.author?.avatar ? (
                                     <img
                                         src={story.author.avatar}
@@ -199,7 +207,7 @@ export default async function StoryDetailsPage({ params }) {
                                         className="h-full w-full object-cover"
                                     />
                                 ) : (
-                                    <span className="text-sm font-bold text-muted">
+                                    <span className="text-sm font-bold text-accent">
                                         {story.author?.name?.[0]?.toUpperCase() || "A"}
                                     </span>
                                 )}
@@ -210,7 +218,7 @@ export default async function StoryDetailsPage({ params }) {
                                     {story.author?.name}
                                 </p>
                                 <p className="text-xs text-muted">
-                                    Author
+                                    Serialized Author
                                 </p>
                             </div>
                         </Link>
@@ -219,7 +227,7 @@ export default async function StoryDetailsPage({ params }) {
                         {isAuthor && (
                             <Link
                                 href={`/write/stories/${story._id.toString()}`}
-                                className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-surface-hover transition-colors"
+                                className="rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors"
                             >
                                 Manage Story
                             </Link>
@@ -228,11 +236,11 @@ export default async function StoryDetailsPage({ params }) {
                 </div>
 
                 {/* synopsis block */}
-                <div className="pt-6 border-t border-border space-y-2">
-                    <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                <div className="pt-6 border-t border-border space-y-2.5">
+                    <h2 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
                         Synopsis
                     </h2>
-                    <p className="text-sm sm:text-base text-foreground leading-relaxed whitespace-pre-line">
+                    <p className="font-serif text-base sm:text-lg text-foreground-secondary leading-relaxed whitespace-pre-line">
                         {story.synopsis}
                     </p>
                 </div>
@@ -256,21 +264,21 @@ export default async function StoryDetailsPage({ params }) {
 
             {/* table of contents section */}
             <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                    <h2 className="text-lg font-bold text-foreground">
+                <div className="flex items-center justify-between border-t-2 border-foreground/85 pt-4">
+                    <h2 className="font-serif text-2xl font-semibold text-foreground">
                         Table of Contents
                     </h2>
-                    <span className="text-xs text-muted">
+                    <span className="text-xs font-mono text-muted">
                         {chapters.length} total releases
                     </span>
                 </div>
 
                 {chapters.length === 0 ? (
-                    <div className="rounded-xl border border-border bg-surface p-8 text-center text-xs text-muted">
+                    <div className="rounded-2xl border border-dashed border-border bg-surface p-8 text-center text-xs text-muted">
                         The author has not released any chapters for this story yet.
                     </div>
                 ) : (
-                    <div className="rounded-xl border border-border bg-surface divide-y divide-border overflow-hidden">
+                    <div className="rounded-2xl border border-border bg-surface divide-y divide-border overflow-hidden">
                         {chapters.map((chapter) => {
                             const isFree = chapter.isFree || (story.isFreePreview && chapter.chapterNumber === 1)
                             const displayPrice = isFree ? "FREE" : `$${chapter.price ? chapter.price.toFixed(2) : "0.50"}`
@@ -279,14 +287,14 @@ export default async function StoryDetailsPage({ params }) {
                                 <Link
                                     key={chapter._id.toString()}
                                     href={`/story/${story.slug}/chapter/${chapter.chapterNumber}`}
-                                    className="p-4 flex items-center justify-between hover:bg-surface-hover/50 transition-colors group"
+                                    className="px-5 py-4 flex items-center justify-between hover:bg-surface-elevated/70 transition-colors group"
                                 >
                                     <div className="space-y-1">
-                                        <div className="flex items-center gap-2.5">
-                                            <span className="text-xs font-bold text-muted group-hover:text-accent">
-                                                CH {chapter.chapterNumber}
+                                        <div className="flex items-center gap-3">
+                                            <span className="font-mono text-xs font-semibold text-muted group-hover:text-accent">
+                                                CH {String(chapter.chapterNumber).padStart(2, "0")}
                                             </span>
-                                            <h3 className="text-sm font-semibold text-foreground group-hover:text-accent transition-colors">
+                                            <h3 className="font-serif text-base font-semibold text-foreground group-hover:text-accent transition-colors">
                                                 {chapter.title}
                                             </h3>
                                         </div>
@@ -299,15 +307,15 @@ export default async function StoryDetailsPage({ params }) {
                                     {/* unlock price indicator */}
                                     <div className="flex items-center gap-3">
                                         {isFree ? (
-                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border bg-success/10 text-success border-success/20 uppercase">
-                                                Free to read
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[10px] font-semibold border bg-success/10 text-success border-success/25 uppercase">
+                                                Free
                                             </span>
                                         ) : (
-                                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border bg-surface-hover text-muted uppercase">
+                                            <span className="inline-flex items-center px-2.5 py-0.5 rounded font-mono text-[10px] font-semibold border border-border bg-surface-elevated text-muted uppercase">
                                                 {displayPrice}
                                             </span>
                                         )}
-                                        <span className="text-xs text-muted group-hover:text-accent">
+                                        <span className="text-xs font-medium text-muted group-hover:text-accent transition-colors">
                                             Read →
                                         </span>
                                     </div>

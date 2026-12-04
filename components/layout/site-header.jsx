@@ -1,13 +1,14 @@
 /**
  * shared site navigation header — components/layout/site-header.jsx
  *
- * sticky editorial navbar shared across homepage, discovery feeds,
- * reading pages, and creator studio. isolates dynamic session lookup
- * inside a suspense boundary for next.js 16 cacheComponents compatibility.
+ * sticky editorial masthead shared across homepage, discovery feeds,
+ * reading pages, and creator studio. includes theme toggle and suspense-isolated
+ * account menu for next.js 16 cacheComponents compatibility.
  */
 
 import { Suspense } from "react"
 import Link from "next/link"
+import ThemeToggle from "@/components/layout/theme-toggle"
 import { getSession } from "@/lib/auth/session"
 import { getCurrentUser } from "@/lib/auth/permissions"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
@@ -30,7 +31,7 @@ async function HeaderAccountLinks() {
 
     if (!currentUser || !session?.userId) {
         return (
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
                 <Link
                     href={ROUTES.LOGIN}
                     className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
@@ -39,9 +40,9 @@ async function HeaderAccountLinks() {
                 </Link>
                 <Link
                     href={ROUTES.SIGNUP}
-                    className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors"
+                    className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
                 >
-                    Get Started
+                    Start Writing
                 </Link>
             </div>
         )
@@ -57,7 +58,7 @@ async function HeaderAccountLinks() {
             {isAuthor && (
                 <Link
                     href={ROUTES.WRITE_BLOG}
-                    className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
+                    className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
                 >
                     Write
                 </Link>
@@ -66,7 +67,7 @@ async function HeaderAccountLinks() {
             {isStaff && (
                 <Link
                     href={ROUTES.ADMIN_MODERATION}
-                    className="rounded-lg border border-warning/30 bg-warning/10 px-2.5 py-1.5 text-xs font-medium text-warning hover:bg-warning/20 transition-colors"
+                    className="rounded-lg border border-brass/35 bg-brass-surface px-2.5 py-1.5 text-xs font-semibold text-brass hover:opacity-90 transition-opacity"
                 >
                     Staff
                 </Link>
@@ -74,9 +75,12 @@ async function HeaderAccountLinks() {
 
             <Link
                 href={`/profile/${profileHandle}`}
-                className="hidden sm:inline-flex rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-surface-hover transition-colors max-w-32 truncate"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-border-hover hover:bg-surface-hover transition-colors max-w-36 truncate"
             >
-                {currentUser.name}
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-surface-elevated text-[10px] font-bold text-accent shrink-0">
+                    {currentUser.name?.[0]?.toUpperCase() || "U"}
+                </span>
+                <span className="truncate">{currentUser.name}</span>
             </Link>
 
             <Link
@@ -89,7 +93,7 @@ async function HeaderAccountLinks() {
             <form action={logoutAction}>
                 <button
                     type="submit"
-                    className="rounded-lg border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/20 transition-colors cursor-pointer"
+                    className="rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-muted hover:text-destructive hover:border-destructive/40 transition-colors cursor-pointer"
                 >
                     Sign Out
                 </button>
@@ -99,25 +103,29 @@ async function HeaderAccountLinks() {
 }
 
 /**
- * sticky top header with brand wordmark, primary discovery nav, search, and account slot.
+ * sticky editorial masthead with brand mark, primary nav, search bar, theme toggle, and user menu.
  *
  * @returns {JSX.Element} site header component
  */
 export default function SiteHeader() {
     return (
-        <header className="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-border bg-background/92 backdrop-blur-md">
             <div className="max-w-6xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-                {/* left brand logo & primary discovery navigation */}
-                <div className="flex items-center gap-6">
+                {/* left editorial brand masthead & primary nav */}
+                <div className="flex items-center gap-7">
                     <Link
                         href={ROUTES.HOME}
-                        className="flex items-center gap-2 text-lg font-bold tracking-tight text-foreground hover:text-accent transition-colors"
+                        className="flex items-center gap-2.5 group"
                     >
-                        <span className="inline-block h-2.5 w-2.5 rounded-full bg-accent" />
-                        <span>StoryBlogs</span>
+                        <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-accent text-accent-foreground font-serif text-base font-bold shadow-xs">
+                            S
+                        </span>
+                        <span className="font-serif text-xl font-semibold tracking-tight text-foreground group-hover:text-accent transition-colors">
+                            StoryBlogs
+                        </span>
                     </Link>
 
-                    <nav className="hidden md:flex items-center gap-5 text-xs font-medium text-muted">
+                    <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-muted">
                         <Link
                             href={ROUTES.STORIES}
                             className="hover:text-foreground transition-colors"
@@ -132,32 +140,51 @@ export default function SiteHeader() {
                         </Link>
                         <Link
                             href={ROUTES.SUBSCRIBE}
-                            className="hover:text-accent transition-colors"
+                            className="inline-flex items-center gap-1.5 text-brass hover:opacity-85 transition-opacity font-semibold"
                         >
-                            $3.99 Pass
+                            <span>Monthly Pass</span>
                         </Link>
                     </nav>
                 </div>
 
-                {/* compact search form + right account controls */}
-                <div className="flex items-center gap-3">
+                {/* right search bar, theme toggle & account actions */}
+                <div className="flex items-center gap-2.5">
                     <form
                         action={ROUTES.STORIES}
                         method="GET"
-                        className="hidden sm:flex items-center"
+                        className="hidden sm:flex items-center relative"
                     >
+                        <svg
+                            className="h-3.5 w-3.5 text-muted absolute left-3 pointer-events-none"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={2}
+                        >
+                            <circle
+                                cx="11"
+                                cy="11"
+                                r="7"
+                            />
+                            <path
+                                strokeLinecap="round"
+                                d="M20 20l-3.5-3.5"
+                            />
+                        </svg>
                         <input
                             type="search"
                             name="q"
                             placeholder="Search stories..."
                             aria-label="Search stories"
-                            className="w-44 lg:w-56 rounded-lg border border-border bg-background px-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                            className="w-40 lg:w-56 rounded-lg border border-border bg-surface pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
                         />
                     </form>
 
+                    <ThemeToggle />
+
                     <Suspense
                         fallback={
-                            <div className="h-7 w-28 rounded-lg bg-surface-hover animate-pulse" />
+                            <div className="h-8 w-28 rounded-lg bg-surface-elevated animate-pulse" />
                         }
                     >
                         <HeaderAccountLinks />

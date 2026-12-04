@@ -23,42 +23,37 @@ export const metadata = {
  */
 export default function UnauthorizedPage() {
     return (
-        <div className="flex flex-1 items-center justify-center px-4 py-16">
-            {/* error card container */}
-            <div className="w-full max-w-md text-center space-y-6">
-                {/* warning icon badge */}
-                <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-destructive/10 text-destructive text-2xl font-bold">
-                    !
-                </div>
+        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6 shadow-2xs">
+            {/* warning icon badge */}
+            <div className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-destructive/30 bg-destructive/10 text-destructive font-serif text-2xl font-bold">
+                !
+            </div>
 
-                {/* error message block */}
-                <div className="space-y-2">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        Access Restricted
-                    </h1>
-                    <p className="text-sm text-muted">
-                        You do not have the required permissions to access this area.
-                    </p>
-                </div>
+            {/* error message block */}
+            <div className="space-y-2">
+                <h1 className="font-serif text-2xl font-semibold tracking-tight text-foreground">
+                    Access Restricted
+                </h1>
+                <p className="text-xs text-muted leading-relaxed">
+                    You do not have the required permissions to open this workspace.
+                </p>
+            </div>
 
-                {/* navigation actions */}
-                <div className="flex justify-center gap-4 pt-2">
-                    {/* return to homepage link */}
-                    <Link
-                        href="/"
-                        className="rounded-lg bg-accent px-5 py-2.5 text-sm font-medium text-accent-foreground hover:bg-accent-hover transition-colors"
-                    >
-                        Return Home
-                    </Link>
+            {/* navigation actions */}
+            <div className="flex flex-col sm:flex-row justify-center gap-3 pt-2">
+                <Link
+                    href="/"
+                    className="rounded-lg bg-accent px-5 py-2.5 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors"
+                >
+                    Return Home
+                </Link>
 
-                    {/* switch account link */}
-                    <Link
-                        href="/login"
-                        className="rounded-lg border border-border px-5 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
-                    >
-                        Sign in with different account
-                    </Link>
-                </div>
+                <Link
+                    href="/login"
+                    className="rounded-lg border border-border bg-background px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-surface-hover transition-colors"
+                >
+                    Switch Account
+                </Link>
             </div>
         </div>
     )

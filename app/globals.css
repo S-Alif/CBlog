@@ -1,84 +1,117 @@
 /**
- * global styles — app/globals.css
+ * global styles & editorial design system — app/globals.css
  *
- * tailwind v4 import + custom design tokens for storyblogs.
- * uses css custom properties for theming (light/dark).
- *
- * color palette: warm neutrals for readability, deep teal accent.
- * inspired by modern publishing platforms like medium and substack.
+ * tailwind v4 tokens and typography rules for storyblogs.
+ * palette: paper ivory (light) and moonlit ink (dark) with deep forest-ink
+ * primary accents and antique brass editorial highlights.
  */
 
 @import "tailwindcss";
 
 /* ----------------------------------------------------------------
-   design tokens — light mode
+   design tokens — light mode (paper ivory)
    ---------------------------------------------------------------- */
 :root {
-    /* backgrounds */
-    --background: #fafaf9;
+    --background: #fbf9f5;
     --surface: #ffffff;
-    --surface-hover: #f5f5f4;
+    --surface-elevated: #f5f1e8;
+    --surface-hover: #efeae0;
 
-    /* text */
-    --foreground: #1c1917;
-    --foreground-secondary: #44403c;
-    --muted: #78716c;
+    --foreground: #191815;
+    --foreground-secondary: #434039;
+    --muted: #6f6a60;
 
-    /* borders */
-    --border: #e7e5e4;
-    --border-hover: #d6d3d1;
+    --border: #e6e0d4;
+    --border-hover: #cfc7b8;
 
-    /* accent — deep teal, editorial feel */
-    --accent: #0d9488;
-    --accent-hover: #0f766e;
-    --accent-foreground: #ffffff;
+    /* deep forest ink primary accent */
+    --accent: #1b5e4a;
+    --accent-hover: #144939;
+    --accent-foreground: #fbf9f5;
 
-    /* semantic colors */
-    --destructive: #dc2626;
-    --destructive-hover: #b91c1c;
-    --success: #16a34a;
-    --warning: #d97706;
+    /* antique brass secondary highlight */
+    --brass: #a86f1c;
+    --brass-surface: #fdf7eb;
 
-    /* misc */
-    --ring: #0d948833;
-    --radius: 0.5rem;
+    /* semantic statuses */
+    --destructive: #b9382c;
+    --destructive-hover: #992c22;
+    --success: #1f6f50;
+    --warning: #b46d18;
+
+    --ring: #1b5e4a33;
+    --radius: 0.625rem;
 }
 
 /* ----------------------------------------------------------------
-   design tokens — dark mode
+   design tokens — dark mode (moonlit ink)
+   supports both os preference and explicit data-theme toggle
    ---------------------------------------------------------------- */
 @media (prefers-color-scheme: dark) {
-    :root {
-        --background: #0c0a09;
-        --surface: #1c1917;
-        --surface-hover: #292524;
+    :root:not([data-theme="light"]) {
+        --background: #12110f;
+        --surface: #1a1815;
+        --surface-elevated: #22201c;
+        --surface-hover: #2b2823;
 
-        --foreground: #fafaf9;
-        --foreground-secondary: #d6d3d1;
-        --muted: #a8a29e;
+        --foreground: #f2eee6;
+        --foreground-secondary: #d1cbc0;
+        --muted: #9b9589;
 
-        --border: #292524;
-        --border-hover: #44403c;
+        --border: #2c2822;
+        --border-hover: #423c34;
 
-        --accent: #2dd4bf;
-        --accent-hover: #14b8a6;
-        --accent-foreground: #0c0a09;
+        --accent: #4aa88c;
+        --accent-hover: #62be9f;
+        --accent-foreground: #0e1412;
 
-        --destructive: #ef4444;
-        --destructive-hover: #dc2626;
-        --success: #22c55e;
-        --warning: #f59e0b;
+        --brass: #d9a34a;
+        --brass-surface: #252016;
 
-        --ring: #2dd4bf33;
+        --destructive: #e05a4d;
+        --destructive-hover: #c9473b;
+        --success: #3fb084;
+        --warning: #e09f3e;
+
+        --ring: #4aa88c33;
     }
 }
 
+[data-theme="dark"] {
+    --background: #12110f;
+    --surface: #1a1815;
+    --surface-elevated: #22201c;
+    --surface-hover: #2b2823;
+
+    --foreground: #f2eee6;
+    --foreground-secondary: #d1cbc0;
+    --muted: #9b9589;
+
+    --border: #2c2822;
+    --border-hover: #423c34;
+
+    --accent: #4aa88c;
+    --accent-hover: #62be9f;
+    --accent-foreground: #0e1412;
+
+    --brass: #d9a34a;
+    --brass-surface: #252016;
+
+    --destructive: #e05a4d;
+    --destructive-hover: #c9473b;
+    --success: #3fb084;
+    --warning: #e09f3e;
+
+    --ring: #4aa88c33;
+}
+
 /* ----------------------------------------------------------------
-   tailwind theme mapping
+   tailwind v4 theme mapping
    ---------------------------------------------------------------- */
 @theme inline {
     --color-background: var(--background);
     --color-surface: var(--surface);
+    --color-surface-elevated: var(--surface-elevated);
     --color-surface-hover: var(--surface-hover);
 
     --color-foreground: var(--foreground);
@@ -92,6 +125,9 @@
     --color-accent-hover: var(--accent-hover);
     --color-accent-foreground: var(--accent-foreground);
 
+    --color-brass: var(--brass);
+    --color-brass-surface: var(--brass-surface);
+
     --color-destructive: var(--destructive);
     --color-destructive-hover: var(--destructive-hover);
     --color-success: var(--success);
@@ -99,8 +135,9 @@
 
     --color-ring: var(--ring);
 
-    --font-sans: var(--font-inter);
-    --font-mono: var(--font-jetbrains-mono);
+    --font-serif: var(--font-newsreader), Georgia, serif;
+    --font-sans: var(--font-inter), system-ui, sans-serif;
+    --font-mono: var(--font-jetbrains-mono), monospace;
 
     --radius-DEFAULT: var(--radius);
 }
@@ -108,19 +145,144 @@
 /* ----------------------------------------------------------------
    base styles
    ---------------------------------------------------------------- */
-body {
-    background: var(--background);
-    color: var(--foreground);
-    font-family: var(--font-inter), system-ui, sans-serif;
-}
-
-/* smooth scrolling for anchor links */
 html {
     scroll-behavior: smooth;
 }
 
-/* accessible focus ring — consistent across all elements */
+body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-inter), system-ui, sans-serif;
+    text-rendering: optimizeLegibility;
+}
+
 *:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+}
+
+/* ----------------------------------------------------------------
+   long-form literary typography for rendered tiptap blogs & chapters
+   ---------------------------------------------------------------- */
+.editorial-prose {
+    font-family: var(--font-newsreader), Georgia, serif;
+    font-size: 1.1875rem;
+    line-height: 1.8;
+    color: var(--foreground);
+    letter-spacing: -0.004em;
+}
+
+.editorial-prose > * + * {
+    margin-top: 1.35em;
+}
+
+.editorial-prose h1,
+.editorial-prose h2,
+.editorial-prose h3 {
+    font-family: var(--font-newsreader), Georgia, serif;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--foreground);
+    margin-top: 2em;
+    margin-bottom: 0.6em;
+}
+
+.editorial-prose h1 {
+    font-size: 2rem;
+}
+
+.editorial-prose h2 {
+    font-size: 1.55rem;
+}
+
+.editorial-prose h3 {
+    font-size: 1.25rem;
+}
+
+.editorial-prose p {
+    color: var(--foreground-secondary);
+}
+
+.editorial-prose strong {
+    color: var(--foreground);
+    font-weight: 600;
+}
+
+.editorial-prose a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.editorial-prose a:hover {
+    color: var(--accent-hover);
+}
+
+.editorial-prose blockquote {
+    border-left: 2px solid var(--brass);
+    padding-left: 1.25rem;
+    font-style: italic;
+    color: var(--muted);
+    background: var(--surface-elevated);
+    padding-top: 0.75rem;
+    padding-bottom: 0.75rem;
+    padding-right: 1rem;
+    border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.editorial-prose ul,
+.editorial-prose ol {
+    padding-left: 1.5rem;
+    color: var(--foreground-secondary);
+}
+
+.editorial-prose ul {
+    list-style-type: disc;
+}
+
+.editorial-prose ol {
+    list-style-type: decimal;
+}
+
+.editorial-prose li + li {
+    margin-top: 0.45em;
+}
+
+.editorial-prose code {
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 0.85em;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    padding: 0.15em 0.4em;
+    border-radius: 0.375rem;
+}
+
+.editorial-prose pre {
+    font-family: var(--font-jetbrains-mono), monospace;
+    font-size: 0.875rem;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    padding: 1rem 1.25rem;
+    border-radius: 0.625rem;
+    overflow-x: auto;
+}
+
+.editorial-prose pre code {
+    background: transparent;
+    border: none;
+    padding: 0;
+}
+
+.editorial-prose hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2.5rem 0;
+}
+
+.editorial-prose img {
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    max-width: 100%;
+    height: auto;
 }

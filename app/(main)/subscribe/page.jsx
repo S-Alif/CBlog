@@ -1,12 +1,11 @@
 /**
  * subscription landing page — app/(main)/subscribe/page.jsx
  *
- * shows the $3.99/month subscription offer and handles sign up.
- * checks if the visitor already has an active subscription.
+ * presents the $3.99/month reader pass offer and shows active pass status
+ * when the visitor already subscribes.
  */
 
 import { Suspense } from "react"
-import { redirect } from "next/navigation"
 import Link from "next/link"
 import { getSession } from "@/lib/auth/session"
 import connectToDatabase from "@/lib/db/connect"
@@ -15,7 +14,6 @@ import SubscribeButton from "@/components/subscription/subscribe-button"
 import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
 import { ROUTES } from "@/lib/constants/routes"
 
-/* prevents caching — reads session cookie */
 export const instant = false
 
 /**
@@ -30,8 +28,8 @@ export async function generateMetadata() {
 /**
  * fetches the user's current subscription state.
  *
- * @param {string} userId
- * @returns {Promise<Object|null>} subscription doc or null
+ * @param {string|null} userId — authenticated user id
+ * @returns {Promise<Object|null>} subscription summary or null
  */
 async function getUserSubscription(userId) {
     if (!userId) return null
@@ -45,123 +43,182 @@ async function getUserSubscription(userId) {
 
     return subscription
         ? {
-              status: subscription.status,
-              slotsUsed: subscription.slotsUsedThisPeriod,
-              currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() || null,
-              cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
-          }
+            status: subscription.status,
+            slotsUsed: subscription.slotsUsedThisPeriod,
+            currentPeriodEnd: subscription.currentPeriodEnd?.toISOString() || null,
+            cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
+        }
         : null
 }
 
 /**
- * subscription page content with active state awareness.
+ * displays active monthly pass summary and remaining story slots.
  *
- * @param {{ userId: string|null }} params
+ * @param {Object} props — component props
+ * @param {Object} props.subscription — serialized subscription summary
+ * @returns {JSX.Element} active pass panel
  */
-async function SubscribeContent({ userId }) {
+function ActiveSubscriptionState({ subscription }) {
+    const endsAt = subscription.currentPeriodEnd
+        ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
+            month: "long",
+            day: "numeric",
+            year: "numeric",
+        })
+        : null
+
+    return (
+        <div className="space-y-4 text-center">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-success/10 border border-success/25 text-success text-xs font-semibold">
+                <span>✓ Active Monthly Pass</span>
+            </div>
+
+            <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                    {Math.max(0, 3 - (subscription.slotsUsed || 0))} of 3 story slots remaining
+                </p>
+                {endsAt && (
+                    <p className="text-xs text-muted">
+                        {subscription.cancelAtPeriodEnd ? "Ends " : "Renews "}
+                        {endsAt}
+                    </p>
+                )}
+            </div>
+
+            <div className="flex flex-col gap-2">
+                <Link
+                    href={ROUTES.STORIES}
+                    className="block w-full text-center px-4 py-2.5 rounded-lg bg-accent text-accent-foreground text-xs font-semibold hover:bg-accent-hover transition-colors"
+                >
+                    Browse Stories to Unlock →
+                </Link>
+                <Link
+                    href={ROUTES.HOME}
+                    className="block w-full text-center px-4 py-2 rounded-lg border border-border bg-background text-xs font-medium text-foreground hover:bg-surface-hover transition-colors"
+                >
+                    Open My Library
+                </Link>
+            </div>
+        </div>
+    )
+}
+
+/**
+ * loads subscription status cleanly inside suspense.
+ *
+ * @param {Object} props — inner props
+ * @returns {Promise<JSX.Element>} membership page body
+ */
+async function SubscribeContent() {
+    const session = await getSession()
+    const userId = session?.userId || null
     const subscription = await getUserSubscription(userId)
 
     return (
-        <div className="min-h-[75vh] bg-[var(--background)] text-[var(--foreground)]">
-            {/* hero section */}
-            <section className="max-w-3xl mx-auto px-6 py-20 text-center">
-                <span className="inline-block mb-4 px-3 py-1 rounded-full text-xs font-medium bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300">
-                    Monthly Subscription
-                </span>
+        <div className="min-h-[75vh] text-foreground">
+            {/* membership hero & folio card */}
+            <section className="max-w-3xl mx-auto px-4 sm:px-8 py-14 sm:py-20 text-center space-y-10">
+                <div className="space-y-4">
+                    <span className="inline-block px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-widest border border-brass/30 bg-brass-surface text-brass">
+                        Monthly Reader Pass
+                    </span>
 
-                <h1 className="text-4xl font-bold mb-4 tracking-tight">
-                    Read More. Pay Less.
-                </h1>
+                    <h1 className="font-serif text-4xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.1]">
+                        Read More Serialized Fiction.
+                    </h1>
 
-                <p className="text-lg text-[var(--muted-foreground)] mb-10 max-w-xl mx-auto">
-                    Get access to 3 stories per month for just{" "}
-                    <strong className="text-[var(--foreground)]">$3.99</strong>.
-                    Cancel anytime. No lock-in.
-                </p>
+                    <p className="text-sm sm:text-base text-muted max-w-xl mx-auto leading-relaxed">
+                        Get 3 story unlock slots every month for{" "}
+                        <strong className="text-foreground">$3.99/mo</strong>.
+                        Cancel anytime with zero lock-in.
+                    </p>
+                </div>
 
                 {/* pricing card */}
-                <div className="inline-block w-full max-w-sm border border-[var(--border)] rounded-2xl p-8 text-left shadow-sm bg-[var(--card)]">
-                    {/* price display */}
-                    <div className="mb-6">
-                        <span className="text-5xl font-bold">$3.99</span>
-                        <span className="text-[var(--muted-foreground)] ml-2">/ month</span>
+                <div className="mx-auto w-full max-w-md rounded-2xl border border-border bg-surface p-8 text-left shadow-2xs space-y-6">
+                    <div className="flex items-baseline justify-between border-b border-border pb-5">
+                        <div>
+                            <span className="font-serif text-5xl font-semibold text-foreground">
+                                $3.99
+                            </span>
+                            <span className="text-xs text-muted ml-2">
+                                / month
+                            </span>
+                        </div>
+                        <span className="text-[11px] font-mono text-muted">
+                            3 slots / cycle
+                        </span>
                     </div>
 
-                    {/* feature list */}
-                    <ul className="space-y-3 mb-8 text-sm">
+                    <ul className="space-y-3 text-xs text-foreground-secondary">
                         {[
-                            "3 story slots per month",
-                            "Short stories (≤3 chapters) — full story per slot",
-                            "Long stories — 3 chapters per slot",
-                            "Instant access after payment",
-                            "Cancel anytime — no penalties",
+                            "3 story unlock slots every billing cycle",
+                            "Short stories (up to 3 chapters) unlock in full",
+                            "Long stories unlock 3 chapters per slot",
+                            "Instant access inside your reader library",
+                            "Cancel anytime with no penalties",
                         ].map((feature) => (
-                            <li key={feature} className="flex items-start gap-2">
-                                {/* checkmark icon */}
-                                <svg
-                                    className="w-4 h-4 text-teal-600 mt-0.5 shrink-0"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={2.5}
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        d="M5 13l4 4L19 7"
-                                    />
-                                </svg>
+                            <li
+                                key={feature}
+                                className="flex items-start gap-2.5"
+                            >
+                                <span className="text-accent font-bold">✓</span>
                                 <span>{feature}</span>
                             </li>
                         ))}
                     </ul>
 
-                    {/* cta — changes based on subscription state */}
-                    {subscription ? (
-                        <ActiveSubscriptionState subscription={subscription} />
-                    ) : (
-                        <SubscribeButton isLoggedIn={Boolean(userId)} />
-                    )}
+                    <div className="pt-2">
+                        {subscription ? (
+                            <ActiveSubscriptionState subscription={subscription} />
+                        ) : (
+                            <SubscribeButton isLoggedIn={Boolean(userId)} />
+                        )}
+                    </div>
                 </div>
 
-                {/* comparison note */}
-                <p className="mt-6 text-xs text-[var(--muted-foreground)]">
-                    Cheaper than{" "}
-                    <span className="line-through">Medium ($5)</span>,{" "}
-                    <span className="line-through">Wattpad ($5.99)</span>, and{" "}
-                    <span className="line-through">Kindle Unlimited ($11.99)</span>
+                <p className="text-xs text-muted">
+                    Less than Medium ($5/mo), Wattpad ($5.99/mo), or Kindle Unlimited ($11.99/mo).
                 </p>
             </section>
 
-            {/* faq section */}
-            <section className="max-w-2xl mx-auto px-6 pb-20">
-                <h2 className="text-xl font-semibold mb-6 text-center">Common Questions</h2>
+            {/* faq editorial section */}
+            <section className="max-w-2xl mx-auto px-4 sm:px-8 pb-20 space-y-6">
+                <div className="border-t-2 border-foreground/85 pt-4 text-center">
+                    <h2 className="font-serif text-2xl font-semibold text-foreground">
+                        Common Questions
+                    </h2>
+                </div>
 
-                <div className="space-y-5">
+                <div className="space-y-3">
                     {[
                         {
                             q: "How do story slots work?",
-                            a: "Each month you get 3 story slots. Use a slot on any story — short stories (3 chapters or fewer) unlock the whole thing. Longer stories unlock your next 3 unread chapters.",
+                            a: "Each month you receive 3 story slots. Short stories (3 chapters or fewer) unlock completely with one slot; longer serials unlock the next 3 unread paid chapters.",
                         },
                         {
-                            q: "Do unused slots carry over?",
-                            a: "No. Slots reset every billing cycle. This keeps the price low for everyone.",
+                            q: "Do unused slots roll over?",
+                            a: "No. Slots refresh cleanly to 3 at the start of every billing period.",
                         },
                         {
-                            q: "Can I still buy stories outright?",
-                            a: "Yes. Purchasing a story removes it from your slot queue — freeing up that slot for another story.",
+                            q: "Can I still purchase books permanently?",
+                            a: "Yes. Full-story bundle purchases carry a 15% discount and support writer coupons while keeping your subscription slots free for new discoveries.",
                         },
                         {
-                            q: "Do platform-owned stories work with the subscription?",
-                            a: "Platform stories require a purchase — the subscription only gives a preview of platform-owned content.",
+                            q: "Are StoryBlogs Originals included in the pass?",
+                            a: "Originals offer free opening previews; supporting chapters and full access require a direct purchase.",
                         },
                     ].map((item) => (
                         <div
                             key={item.q}
-                            className="border border-[var(--border)] rounded-lg p-5"
+                            className="rounded-xl border border-border bg-surface p-5 space-y-1.5"
                         >
-                            <p className="font-medium mb-1">{item.q}</p>
-                            <p className="text-sm text-[var(--muted-foreground)]">{item.a}</p>
+                            <p className="text-sm font-semibold text-foreground">
+                                {item.q}
+                            </p>
+                            <p className="text-xs text-muted leading-relaxed">
+                                {item.a}
+                            </p>
                         </div>
                     ))}
                 </div>
@@ -171,62 +228,20 @@ async function SubscribeContent({ userId }) {
 }
 
 /**
- * shows current subscription status to already-subscribed users.
+ * subscribe page entrypoint wrapped in suspense for cacheComponents compatibility.
  *
- * @param {{ subscription: Object }} props
+ * @returns {JSX.Element} subscribe view
  */
-function ActiveSubscriptionState({ subscription }) {
-    const endsAt = subscription.currentPeriodEnd
-        ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-          })
-        : null
-
+export default function SubscribePage() {
     return (
-        <div className="text-center">
-            {/* already subscribed badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-teal-50 text-teal-700 dark:bg-teal-950 dark:text-teal-300 text-sm font-medium mb-4">
-                <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path
-                        fillRule="evenodd"
-                        d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
-                        clipRule="evenodd"
-                    />
-                </svg>
-                You&rsquo;re subscribed
-            </div>
-
-            <p className="text-sm text-[var(--muted-foreground)] mb-1">
-                {subscription.slotsUsed} of 3 slots used this month
-            </p>
-
-            {subscription.cancelAtPeriodEnd && endsAt && (
-                <p className="text-xs text-amber-600 dark:text-amber-400 mb-3">
-                    Cancels {endsAt}
-                </p>
-            )}
-
-            <Link
-                href="/settings"
-                className="block w-full text-center px-4 py-2 rounded-lg border border-[var(--border)] text-sm hover:bg-[var(--muted)] transition-colors"
-            >
-                Manage subscription
-            </Link>
-        </div>
-    )
-}
-
-/**
- * subscribe page — reads session and renders subscription state.
- */
-export default async function SubscribePage() {
-    const session = await getSession()
-
-    return (
-        <Suspense fallback={<div className="min-h-screen" />}>
-            <SubscribeContent userId={session?.userId || null} />
+        <Suspense
+            fallback={
+                <div className="min-h-[75vh] flex items-center justify-center text-sm text-muted">
+                    Loading membership plans...
+                </div>
+            }
+        >
+            <SubscribeContent />
         </Suspense>
     )
 }

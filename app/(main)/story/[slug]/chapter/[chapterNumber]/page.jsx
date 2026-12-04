@@ -173,7 +173,7 @@ export default async function ChapterReaderPage({ params }) {
     }).select("chapterNumber")
 
     return (
-        <article className="max-w-3xl mx-auto px-4 py-12 space-y-10">
+        <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10">
             {/* reader top navigation bar */}
             <nav className="flex items-center justify-between border-b border-border pb-4 text-xs">
                 <Link
@@ -184,13 +184,13 @@ export default async function ChapterReaderPage({ params }) {
                 </Link>
 
                 <div className="flex items-center gap-3">
-                    <span className="font-semibold text-foreground">
-                        CH {chapter.chapterNumber} of {story.chaptersCount}
+                    <span className="font-mono font-semibold text-foreground">
+                        CH {chapter.chapterNumber} / {story.chaptersCount}
                     </span>
 
                     <Link
                         href={`/story/${story.slug}`}
-                        className="rounded-lg bg-surface border border-border px-2.5 py-1 text-foreground hover:bg-surface-hover transition-colors"
+                        className="rounded-lg bg-surface border border-border px-2.5 py-1 text-foreground hover:border-accent hover:text-accent transition-colors"
                     >
                         Index
                     </Link>
@@ -198,27 +198,27 @@ export default async function ChapterReaderPage({ params }) {
             </nav>
 
             {/* chapter title header */}
-            <header className="space-y-3 text-center pt-4">
+            <header className="space-y-3 text-center pt-2">
                 {(story.isPlatformStory || story.isFeatured) && (
                     <div className="flex items-center justify-center gap-2">
                         {story.isPlatformStory && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-warning/10 text-warning border border-warning/30">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-brass-surface text-brass border border-brass/35">
                                 StoryBlogs Original
                             </span>
                         )}
                         {story.isFeatured && (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-accent/15 text-accent border border-accent/30">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded text-[11px] font-semibold uppercase tracking-wider bg-brass-surface text-brass border border-brass/35">
                                 ★ Platform Pick
                             </span>
                         )}
                     </div>
                 )}
 
-                <p className="text-xs uppercase tracking-widest text-accent font-semibold">
+                <p className="text-[11px] uppercase tracking-widest text-accent font-semibold">
                     Chapter {chapter.chapterNumber}
                 </p>
 
-                <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-foreground">
+                <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-foreground leading-tight">
                     {chapter.title}
                 </h1>
 
@@ -233,22 +233,40 @@ export default async function ChapterReaderPage({ params }) {
             */}
             {accessResult.hasAccess ? (
                 <section
-                    className="select-none prose prose-neutral dark:prose-invert max-w-none text-foreground leading-relaxed sm:leading-loose text-base sm:text-lg space-y-6 pt-4 font-serif"
+                    className="select-none editorial-prose max-w-none rounded-2xl border border-border bg-surface px-6 py-8 sm:px-10 sm:py-12 shadow-2xs"
                     dangerouslySetInnerHTML={{ __html: plainContent }}
                 />
             ) : (
                 /* premium content paywall lock notice with pricing breakdown */
-                <div className="rounded-xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6">
-                    <div className="h-14 w-14 rounded-full bg-accent/10 text-accent flex items-center justify-center mx-auto text-2xl font-bold">
-                        🔒
+                <div className="rounded-2xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6 shadow-2xs">
+                    <div className="inline-flex h-12 w-12 items-center justify-center rounded-full border border-brass/35 bg-brass-surface text-brass mx-auto">
+                        <svg
+                            className="h-5 w-5"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth={1.8}
+                        >
+                            <rect
+                                x="5"
+                                y="11"
+                                width="14"
+                                height="10"
+                                rx="2"
+                            />
+                            <path
+                                strokeLinecap="round"
+                                d="M8 11V7a4 4 0 018 0v4"
+                            />
+                        </svg>
                     </div>
 
                     <div className="space-y-2">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-hover border border-border text-xs text-muted">
-                            Chapter {chapter.chapterNumber} is Premium
+                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-elevated border border-border text-[11px] font-medium text-muted">
+                            Chapter {chapter.chapterNumber} is Subscriber / Paid Content
                         </div>
 
-                        <h2 className="text-xl sm:text-2xl font-extrabold text-foreground">
+                        <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-foreground">
                             Unlock This Chapter or the Complete Story
                         </h2>
                         <p className="text-xs text-muted max-w-md mx-auto leading-relaxed">

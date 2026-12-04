@@ -26,33 +26,33 @@ export async function generateMetadata() {
  */
 export default function SignupPage() {
     return (
-        <div className="flex flex-1 items-center justify-center px-4 py-12">
-            {/* signup card container */}
-            <div className="w-full max-w-md space-y-8">
-                {/* page header */}
-                <div className="text-center">
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground">
-                        Create your account
-                    </h1>
-                    <p className="mt-2 text-muted">
-                        Join StoryBlogs to read and write amazing content.
-                    </p>
-                </div>
-
-                {/* signup form component */}
-                <SignupForm />
-
-                {/* login link footer */}
-                <p className="text-center text-sm text-muted">
-                    Already have an account?{" "}
-                    <Link
-                        href="/login"
-                        className="font-medium text-accent hover:text-accent-hover transition-colors"
-                    >
-                        Sign in
-                    </Link>
+        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 space-y-7 shadow-2xs">
+            {/* page header */}
+            <div className="text-center space-y-2">
+                <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
+                    Join StoryBlogs
+                </span>
+                <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+                    Create your account
+                </h1>
+                <p className="text-xs text-muted">
+                    Start reading essays freely or publishing your own serialized stories.
                 </p>
             </div>
+
+            {/* signup form component */}
+            <SignupForm />
+
+            {/* login link footer */}
+            <p className="text-center text-xs text-muted border-t border-border pt-5">
+                Already have an account?{" "}
+                <Link
+                    href={ROUTES.LOGIN}
+                    className="font-semibold text-accent hover:text-accent-hover transition-colors"
+                >
+                    Sign in
+                </Link>
+            </p>
         </div>
     )
 }

@@ -86,19 +86,22 @@ export default async function AdminStoriesPage({ searchParams }) {
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
             {/* header with create platform story action */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        Platform Stories & Featured Picks
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-t-2 border-foreground/85 pt-4">
+                <div className="space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
+                        Curation Desk
+                    </span>
+                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
+                        Platform Stories &amp; Featured Picks
                     </h1>
-                    <p className="text-sm text-muted">
-                        Publish platform-owned originals (100% revenue, subscription preview only) or promote writer stories as Platform Picks.
+                    <p className="text-xs text-muted max-w-2xl">
+                        Publish StoryBlogs Originals (100% platform revenue, subscription preview only) or promote writer stories as Platform Picks.
                     </p>
                 </div>
 
                 <Link
                     href="/write/stories"
-                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors self-start sm:self-auto"
+                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors self-start sm:self-auto shadow-xs"
                 >
                     + Publish Platform Story
                 </Link>

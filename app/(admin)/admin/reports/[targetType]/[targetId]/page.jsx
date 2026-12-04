@@ -213,7 +213,7 @@ export default async function ReportInspectionPage({ params }) {
                 {targetType === "blog" ? (
                     <div className="rounded-xl border border-border bg-surface p-6 sm:p-8">
                         <div
-                            className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed"
+                            className="editorial-prose max-w-none"
                             dangerouslySetInnerHTML={{ __html: targetDoc.content }}
                         />
                     </div>
@@ -251,11 +251,11 @@ export default async function ReportInspectionPage({ params }) {
                                 key={chapter._id}
                                 className="rounded-xl border border-border bg-surface p-6 space-y-3"
                             >
-                                <h3 className="text-sm font-bold text-foreground border-b border-border pb-2">
+                                <h3 className="font-serif text-base font-semibold text-foreground border-b border-border pb-2">
                                     Chapter {chapter.chapterNumber}: {chapter.title}
                                 </h3>
                                 <div
-                                    className="prose prose-neutral dark:prose-invert max-w-none text-sm leading-relaxed"
+                                    className="editorial-prose max-w-none"
                                     dangerouslySetInnerHTML={{ __html: chapter.htmlContent }}
                                 />
                             </div>

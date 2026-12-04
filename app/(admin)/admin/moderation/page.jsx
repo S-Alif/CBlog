@@ -91,12 +91,15 @@ export default async function ModerationQueuePage({ searchParams }) {
     return (
         <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
             {/* queue dashboard header */}
-            <div className="space-y-1">
-                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+            <div className="space-y-1 border-t-2 border-foreground/85 pt-4">
+                <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
+                    Editorial Review
+                </span>
+                <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
                     Article Moderation Queue
                 </h1>
                 <p className="text-xs text-muted">
-                    Screen submitted articles for content quality, accuracy, and policy compliance.
+                    Screen submitted articles for editorial quality, accuracy, and community standards.
                 </p>
             </div>
 

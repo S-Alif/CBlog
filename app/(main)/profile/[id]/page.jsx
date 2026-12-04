@@ -9,9 +9,12 @@ import Link from "next/link"
 import { notFound } from "next/navigation"
 import mongoose from "mongoose"
 import connectToDatabase from "@/lib/db/connect"
+import Blog from "@/lib/db/models/blog"
+import Story from "@/lib/db/models/story"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
 import { ROLE_BADGE_STYLES, ROLE_LABELS, ROLES } from "@/lib/constants/roles"
+import { BLOG_STATUS, STORY_STATUS } from "@/lib/constants/content"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import { getUserLibrary } from "@/lib/story/library"
 import {
@@ -19,6 +22,8 @@ import {
     getGlobalFallbackOgImage,
 } from "@/lib/seo/metadata"
 import PurchasedLibrarySection from "@/components/story/purchased-library-section"
+import StoryCard from "@/components/discovery/story-card"
+import BlogCard from "@/components/discovery/blog-card"
 
 /* disable instant navigation prerender check for dynamic database lookup */
 export const instant = false
@@ -95,10 +100,32 @@ export default async function ProfilePage({ params }) {
         notFound()
     }
 
-    /* check if active viewer owns this profile */
+    /* check if active viewer owns this profile and load library + authored works */
     const session = await getSession()
     const isOwner = session?.userId === user._id.toString()
-    const ownerLibrary = isOwner ? await getUserLibrary(user._id.toString()) : null
+
+    const [ownerLibrary, authoredStories, authoredBlogs] = await Promise.all([
+        isOwner ? getUserLibrary(user._id.toString()) : null,
+        Story.find({
+            author: user._id,
+            status: STORY_STATUS.PUBLISHED,
+        })
+            .populate("author", "name username avatar")
+            .sort({ createdAt: -1 })
+            .limit(12)
+            .lean(),
+        Blog.find({
+            author: user._id,
+            status: BLOG_STATUS.PUBLISHED,
+        })
+            .select("-content")
+            .populate("author", "name username avatar")
+            .sort({ publishedAt: -1, createdAt: -1 })
+            .limit(12)
+            .lean(),
+    ])
+
+    const totalPublications = authoredStories.length + authoredBlogs.length
 
     /* format join timestamp */
     const formattedJoinDate = new Date(user.createdAt).toLocaleDateString("en-US", {
@@ -111,14 +138,14 @@ export default async function ProfilePage({ params }) {
     const displayRoles = userRoleInfo.roles.length > 0 ? userRoleInfo.roles : [ROLES.READER]
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-10">
+        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-12 space-y-12">
             {/* profile header banner */}
-            <div className="rounded-xl border border-border bg-surface p-6 sm:p-8 space-y-6">
+            <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 space-y-6 shadow-2xs">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
                     {/* avatar and user summary */}
                     <div className="flex items-center gap-5">
                         {/* avatar display image or initials */}
-                        <div className="h-20 w-20 rounded-full border border-border bg-surface-hover overflow-hidden flex items-center justify-center shrink-0">
+                        <div className="h-20 w-20 rounded-full border border-border bg-surface-elevated overflow-hidden flex items-center justify-center shrink-0">
                             {user.avatar ? (
                                 <img
                                     src={user.avatar}
@@ -126,16 +153,16 @@ export default async function ProfilePage({ params }) {
                                     className="h-full w-full object-cover"
                                 />
                             ) : (
-                                <span className="text-2xl font-bold text-muted">
+                                <span className="font-serif text-2xl font-semibold text-accent">
                                     {user.name?.[0]?.toUpperCase() || "U"}
                                 </span>
                             )}
                         </div>
 
                         {/* name, handle and role */}
-                        <div className="space-y-1">
+                        <div className="space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
-                                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                                <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
                                     {user.name}
                                 </h1>
                                 {displayRoles.map((roleKey) => {
@@ -186,16 +213,15 @@ export default async function ProfilePage({ params }) {
 
                 {/* author social links bar */}
                 {user.socialLinks && (
-                    <div className="flex flex-wrap items-center gap-4 pt-2">
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
                         {user.socialLinks.website && (
                             <a
                                 href={user.socialLinks.website}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs text-accent hover:text-accent-hover transition-colors flex items-center gap-1"
+                                className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
                             >
-                                <span>🌐</span>
-                                <span>Website</span>
+                                Website ↗
                             </a>
                         )}
 
@@ -204,10 +230,9 @@ export default async function ProfilePage({ params }) {
                                 href={`https://x.com/${user.socialLinks.twitter.replace(/^@/, "")}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs text-accent hover:text-accent-hover transition-colors flex items-center gap-1"
+                                className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
                             >
-                                <span>🐦</span>
-                                <span>Twitter</span>
+                                X / Twitter ↗
                             </a>
                         )}
 
@@ -216,10 +241,9 @@ export default async function ProfilePage({ params }) {
                                 href={`https://github.com/${user.socialLinks.github}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs text-accent hover:text-accent-hover transition-colors flex items-center gap-1"
+                                className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
                             >
-                                <span>💻</span>
-                                <span>GitHub</span>
+                                GitHub ↗
                             </a>
                         )}
 
@@ -228,10 +252,9 @@ export default async function ProfilePage({ params }) {
                                 href={`https://linkedin.com/in/${user.socialLinks.linkedin}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-xs text-accent hover:text-accent-hover transition-colors flex items-center gap-1"
+                                className="rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
                             >
-                                <span>💼</span>
-                                <span>LinkedIn</span>
+                                LinkedIn ↗
                             </a>
                         )}
                     </div>
@@ -241,8 +264,8 @@ export default async function ProfilePage({ params }) {
             {/* private purchased library visible only to profile owner */}
             {isOwner && ownerLibrary && (
                 <div className="space-y-4">
-                    <div className="flex items-center justify-between border-b border-border pb-3">
-                        <h2 className="text-sm font-semibold text-foreground">
+                    <div className="flex items-center justify-between border-t-2 border-foreground/85 pt-4">
+                        <h2 className="font-serif text-2xl font-semibold text-foreground">
                             My Purchased Library ({ownerLibrary.totalUnlockedCount})
                         </h2>
                         <span className="text-xs text-muted">
@@ -257,26 +280,61 @@ export default async function ProfilePage({ params }) {
                 </div>
             )}
 
-            {/* published content tabs section */}
-            <div className="space-y-6">
-                <div className="flex border-b border-border">
-                    <button
-                        type="button"
-                        className="pb-3 border-b-2 border-accent text-sm font-medium text-foreground"
-                    >
-                        Publications
-                    </button>
+            {/* published content showcase */}
+            <div className="space-y-8">
+                <div className="flex items-center justify-between border-t-2 border-foreground/85 pt-4">
+                    <h2 className="font-serif text-2xl font-semibold text-foreground">
+                        Publications ({totalPublications})
+                    </h2>
+                    <span className="text-xs text-muted">
+                        Published stories &amp; essays
+                    </span>
                 </div>
 
-                {/* empty publication placeholder */}
-                <div className="rounded-xl border border-border bg-surface p-12 text-center space-y-2">
-                    <p className="text-sm font-medium text-foreground">
-                        No published content yet
-                    </p>
-                    <p className="text-xs text-muted max-w-sm mx-auto">
-                        Stories and blogs authored by {user.name} will appear here.
-                    </p>
-                </div>
+                {totalPublications === 0 ? (
+                    <div className="rounded-2xl border border-dashed border-border bg-surface p-12 text-center space-y-2">
+                        <p className="text-sm font-medium text-foreground">
+                            No published works yet
+                        </p>
+                        <p className="text-xs text-muted max-w-sm mx-auto">
+                            Serialized stories and community essays authored by {user.name} will appear here once published.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="space-y-8">
+                        {authoredStories.length > 0 && (
+                            <div className="space-y-4">
+                                <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+                                    Serialized Stories ({authoredStories.length})
+                                </h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    {authoredStories.map((story) => (
+                                        <StoryCard
+                                            key={story._id.toString()}
+                                            story={story}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {authoredBlogs.length > 0 && (
+                            <div className="space-y-4">
+                                <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+                                    Free Articles ({authoredBlogs.length})
+                                </h3>
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    {authoredBlogs.map((blog) => (
+                                        <BlogCard
+                                            key={blog._id.toString()}
+                                            blog={blog}
+                                        />
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                )}
             </div>
         </div>
     )

@@ -68,7 +68,7 @@ export default function DiscoveryFilterBar({
             <form
                 action={basePath}
                 method="GET"
-                className="rounded-xl border border-border bg-surface p-4 flex flex-col sm:flex-row gap-3"
+                className="rounded-xl border border-border bg-surface p-3.5 flex flex-col sm:flex-row gap-2.5 shadow-2xs"
             >
                 {selectedTaxonomy && (
                     <input
@@ -85,13 +85,32 @@ export default function DiscoveryFilterBar({
                     />
                 )}
 
-                <input
-                    type="search"
-                    name="q"
-                    defaultValue={searchQuery}
-                    placeholder={searchPlaceholder}
-                    className="flex-1 rounded-lg border border-border bg-background px-3.5 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
-                />
+                <div className="relative flex-1 flex items-center">
+                    <svg
+                        className="h-4 w-4 text-muted absolute left-3 pointer-events-none"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.8}
+                    >
+                        <circle
+                            cx="11"
+                            cy="11"
+                            r="7"
+                        />
+                        <path
+                            strokeLinecap="round"
+                            d="M20 20l-3.5-3.5"
+                        />
+                    </svg>
+                    <input
+                        type="search"
+                        name="q"
+                        defaultValue={searchQuery}
+                        placeholder={searchPlaceholder}
+                        className="w-full rounded-lg border border-border bg-background pl-9 pr-3.5 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none transition-colors"
+                    />
+                </div>
 
                 <select
                     name="sort"
@@ -100,7 +119,7 @@ export default function DiscoveryFilterBar({
                     className="rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground focus:border-accent focus:outline-none transition-colors"
                 >
                     <option value="latest">Newest First</option>
-                    <option value="popular">Most Popular</option>
+                    <option value="popular">Most Read</option>
                 </select>
 
                 <div className="flex items-center gap-2">
@@ -122,9 +141,9 @@ export default function DiscoveryFilterBar({
                 </div>
             </form>
 
-            {/* optional segment tabs (e.g. All, Featured Picks, Platform Originals, Free Previews) */}
+            {/* optional editorial underline tabs for story segments */}
             {segmentTabs.length > 0 && (
-                <div className="flex flex-wrap gap-2">
+                <div className="flex border-b border-border overflow-x-auto gap-6">
                     {segmentTabs.map((tab) => {
                         const isActive = activeSegment === tab.id
                         const tabHref = buildDiscoveryUrl(basePath, {
@@ -138,10 +157,10 @@ export default function DiscoveryFilterBar({
                             <Link
                                 key={tab.id}
                                 href={tabHref}
-                                className={`rounded-lg px-3.5 py-1.5 text-xs font-medium border transition-colors ${
+                                className={`pb-2.5 text-xs font-medium border-b-2 whitespace-nowrap transition-colors ${
                                     isActive
-                                        ? "bg-accent text-accent-foreground border-accent"
-                                        : "bg-surface text-muted border-border hover:text-foreground hover:border-border-hover"
+                                        ? "border-accent text-accent font-semibold"
+                                        : "border-transparent text-muted hover:text-foreground"
                                 }`}
                             >
                                 {tab.label}
@@ -153,7 +172,7 @@ export default function DiscoveryFilterBar({
 
             {/* genre or tag quick filter pills */}
             {taxonomyItems.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
                     <Link
                         href={buildDiscoveryUrl(basePath, {
                             q: searchQuery,
@@ -188,7 +207,7 @@ export default function DiscoveryFilterBar({
                                         : "border-border bg-surface text-muted hover:text-foreground hover:border-border-hover"
                                 }`}
                             >
-                                {taxonomyPrefix}{item.name} ({item.count})
+                                {taxonomyPrefix}{item.name} <span className="opacity-70">({item.count})</span>
                             </Link>
                         )
                     })}
