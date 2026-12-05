@@ -181,7 +181,7 @@ async function MemberLibraryBanner() {
                     )}
                     {isStaff && (
                         <Link
-                            href={ROUTES.ADMIN_MODERATION}
+                            href={ROUTES.ADMIN_ROOT}
                             className="rounded-lg border border-brass/35 bg-brass-surface px-3 py-1.5 text-brass font-semibold hover:opacity-90 transition-opacity"
                         >
                             Staff Portal →
@@ -420,6 +420,24 @@ async function HomepageFeedContent() {
                         </div>
 
                         <div className="flex flex-wrap gap-2 text-xs font-medium">
+                            <Link
+                                href={ROUTES.ADMIN_ROOT}
+                                className="rounded-lg border border-border px-2.5 py-1 hover:border-accent hover:text-accent transition-colors"
+                            >
+                                /admin
+                            </Link>
+                            <Link
+                                href={ROUTES.ADMIN_USERS}
+                                className="rounded-lg border border-border px-2.5 py-1 hover:border-accent hover:text-accent transition-colors"
+                            >
+                                /admin/users
+                            </Link>
+                            <Link
+                                href={ROUTES.ADMIN_FINANCE}
+                                className="rounded-lg border border-border px-2.5 py-1 hover:border-accent hover:text-accent transition-colors"
+                            >
+                                /admin/finance
+                            </Link>
                             <Link
                                 href={ROUTES.ADMIN_MODERATION}
                                 className="rounded-lg border border-border px-2.5 py-1 hover:border-accent hover:text-accent transition-colors"

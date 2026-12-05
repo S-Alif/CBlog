@@ -235,7 +235,7 @@ export default async function ProfilePage({ params }) {
                             )}
                             {isStaffMember && (
                                 <Link
-                                    href={ROUTES.ADMIN_MODERATION}
+                                    href={ROUTES.ADMIN_ROOT}
                                     className="rounded-xl border border-brass/35 bg-brass-surface px-3 py-2 text-xs font-semibold text-brass hover:opacity-90 transition-opacity"
                                 >
                                     Operations Hub
