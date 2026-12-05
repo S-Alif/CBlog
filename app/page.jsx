@@ -9,8 +9,8 @@
 import { Suspense } from "react"
 import Link from "next/link"
 import { connection } from "next/server"
-import SiteHeader from "@/components/layout/site-header"
-import SiteFooter from "@/components/layout/site-footer"
+import AppShell from "@/components/layout/app-shell"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 import StoryCard from "@/components/discovery/story-card"
 import BlogCard from "@/components/discovery/blog-card"
 import PurchasedLibrarySection from "@/components/story/purchased-library-section"
@@ -22,11 +22,13 @@ import { getHomepageDiscoveryData } from "@/lib/discovery/queries"
 import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
 import {
     AUTHOR_ROLES,
+    PERMISSIONS,
     ROLE_BADGE_STYLES,
     ROLE_LABELS,
     ROLES,
     STAFF_ROLES,
     hasAnyRole,
+    hasPermission,
 } from "@/lib/constants/roles"
 import { ROUTES } from "@/lib/constants/routes"
 import { isProductionEnv } from "@/lib/constants/server-env"
@@ -121,6 +123,7 @@ async function MemberLibraryBanner() {
     const { roles: activeRoles } = serializeUserRoles(currentUser)
     const isStaff = hasAnyRole(activeRoles, STAFF_ROLES)
     const isAuthor = hasAnyRole(activeRoles, AUTHOR_ROLES)
+    const canViewWriterDashboard = hasPermission(activeRoles, PERMISSIONS.VIEW_OWN_ANALYTICS)
     const library = await getUserLibrary(currentUser._id.toString())
 
     return (
@@ -152,6 +155,14 @@ async function MemberLibraryBanner() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                    {canViewWriterDashboard && (
+                        <Link
+                            href={ROUTES.WRITER_DASHBOARD}
+                            className="rounded-lg border border-accent/35 bg-accent/10 px-3 py-1.5 text-accent font-semibold hover:bg-accent/15 transition-colors"
+                        >
+                            Dashboard
+                        </Link>
+                    )}
                     {isAuthor && (
                         <>
                             <Link
@@ -241,6 +252,7 @@ async function HomepageFeedContent() {
                             </Link>
                             <Link
                                 href={`${ROUTES.STORIES}?filter=featured`}
+                                transitionTypes={["nav-forward"]}
                                 className="text-accent hover:text-accent-hover transition-colors font-semibold"
                             >
                                 All Featured Picks →
@@ -248,7 +260,7 @@ async function HomepageFeedContent() {
                         </div>
                     </div>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6">
                         {spotlightStories.map((story) => (
                             <StoryCard
                                 key={story._id.toString()}
@@ -330,6 +342,7 @@ async function HomepageFeedContent() {
 
                     <Link
                         href={ROUTES.STORIES}
+                        transitionTypes={["nav-forward"]}
                         className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
                     >
                         All Stories →
@@ -341,7 +354,7 @@ async function HomepageFeedContent() {
                         No published stories yet. Sign in as a writer or run <code className="px-1.5 py-0.5 rounded bg-surface-elevated border border-border text-foreground">npm run seed</code>.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                         {discovery.popularStories.map((story) => (
                             <StoryCard
                                 key={story._id.toString()}
@@ -366,6 +379,7 @@ async function HomepageFeedContent() {
 
                     <Link
                         href={ROUTES.BLOGS}
+                        transitionTypes={["nav-forward"]}
                         className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
                     >
                         All Essays →
@@ -377,7 +391,7 @@ async function HomepageFeedContent() {
                         No published articles yet. Visit <Link href={ROUTES.WRITE_BLOG} className="text-accent underline">Write Blog</Link> to draft the first post.
                     </div>
                 ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                         {discovery.latestBlogs.map((blog) => (
                             <BlogCard
                                 key={blog._id.toString()}
@@ -470,10 +484,9 @@ async function HomepageFeedContent() {
  */
 export default function HomePage() {
     return (
-        <div className="flex flex-1 flex-col">
-            <SiteHeader />
-
-            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-10 sm:py-12 space-y-12">
+        <AppShell>
+            <EditorialPageView>
+                <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-12">
                 {/* asymmetric magazine hero */}
                 <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
                     {/* primary editorial pitch & search */}
@@ -516,12 +529,14 @@ export default function HomePage() {
                             <div className="flex flex-wrap items-center gap-4 pt-1 text-xs font-medium">
                                 <Link
                                     href={ROUTES.STORIES}
+                                    transitionTypes={["nav-forward"]}
                                     className="text-foreground hover:text-accent transition-colors"
                                 >
                                     Browse Stories →
                                 </Link>
                                 <Link
                                     href={ROUTES.BLOGS}
+                                    transitionTypes={["nav-forward"]}
                                     className="text-foreground hover:text-accent transition-colors"
                                 >
                                     Read Free Blogs →
@@ -602,9 +617,8 @@ export default function HomePage() {
                 >
                     <HomepageFeedContent />
                 </Suspense>
-            </main>
-
-            <SiteFooter />
-        </div>
+                </div>
+            </EditorialPageView>
+        </AppShell>
     )
 }

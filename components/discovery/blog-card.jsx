@@ -43,6 +43,7 @@ export default function BlogCard({ blog }) {
                 <h3 className="font-serif text-xl font-semibold text-foreground leading-snug tracking-tight">
                     <Link
                         href={`/blog/${blog.slug}`}
+                        transitionTypes={["nav-forward"]}
                         className="group-hover:text-accent transition-colors"
                     >
                         {blog.title}
@@ -92,6 +93,7 @@ export default function BlogCard({ blog }) {
 
                 <Link
                     href={`/blog/${blog.slug}`}
+                    transitionTypes={["nav-forward"]}
                     className="shrink-0 font-medium text-accent hover:text-accent-hover transition-colors"
                 >
                     Read →

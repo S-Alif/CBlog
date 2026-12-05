@@ -10,7 +10,10 @@ import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
 import { requirePermission } from "@/lib/auth/permissions"
 import { PERMISSIONS } from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 import { deleteBlogAction } from "@/lib/actions/blog/delete-blog-action"
+import StudioPageHeader from "@/components/writer/studio-page-header"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -41,28 +44,22 @@ export default async function MyBlogsPage() {
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+        <EditorialPageView>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* dashboard header bar */}
-            <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4 pb-2">
-                <div className="space-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
-                        Creator Archive
-                    </span>
-                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
-                        My Articles
-                    </h1>
-                    <p className="text-xs text-muted">
-                        Manage your published blogs, drafts, and submissions under review.
-                    </p>
-                </div>
-
-                <Link
-                    href="/write"
-                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
-                >
-                    + Write New Article
-                </Link>
-            </div>
+            <StudioPageHeader
+                eyebrow="Creator Archive"
+                title="My Articles"
+                description="Manage your published blogs, drafts, and submissions under review."
+                secondaryAction={{
+                    href: ROUTES.WRITER_DASHBOARD,
+                    label: "Dashboard",
+                }}
+                primaryAction={{
+                    href: ROUTES.WRITE_BLOG,
+                    label: "+ Write Article",
+                }}
+            />
 
             {/* articles list container */}
             {blogs.length === 0 ? (
@@ -94,7 +91,7 @@ export default async function MyBlogsPage() {
                                     {/* blog title and status tag */}
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <h2 className="text-lg font-semibold text-foreground">
+                                            <h2 className="font-serif text-lg font-semibold text-foreground">
                                                 {blog.title}
                                             </h2>
                                             <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium border uppercase tracking-wider ${badgeClass}`}>
@@ -159,6 +156,7 @@ export default async function MyBlogsPage() {
                     })}
                 </div>
             )}
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

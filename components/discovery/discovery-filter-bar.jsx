@@ -141,9 +141,9 @@ export default function DiscoveryFilterBar({
                 </div>
             </form>
 
-            {/* optional editorial underline tabs for story segments */}
+            {/* optional editorial filter tabs for story segments */}
             {segmentTabs.length > 0 && (
-                <div className="flex border-b border-border overflow-x-auto gap-6">
+                <div className="flex flex-wrap items-center border-b border-border gap-x-5 gap-y-2">
                     {segmentTabs.map((tab) => {
                         const isActive = activeSegment === tab.id
                         const tabHref = buildDiscoveryUrl(basePath, {

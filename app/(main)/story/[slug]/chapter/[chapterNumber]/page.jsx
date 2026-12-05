@@ -24,6 +24,7 @@ import {
     getGlobalFallbackOgImage,
 } from "@/lib/seo/metadata"
 import ChapterPurchaseActions from "@/components/story/chapter-purchase-actions"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -159,46 +160,80 @@ export default async function ChapterReaderPage({ params }) {
         }
     }
 
-    /* query adjacent chapters for sequential navigation */
+    /* query adjacent chapters with titles for sequential book navigation */
     const previousChapter = await Chapter.findOne({
         story: story._id,
         chapterNumber: currentNumber - 1,
         status: "published",
-    }).select("chapterNumber")
+    }).select("chapterNumber title")
 
     const nextChapter = await Chapter.findOne({
         story: story._id,
         chapterNumber: currentNumber + 1,
         status: "published",
-    }).select("chapterNumber")
+    }).select("chapterNumber title")
+
+    const authorHandle = story.author?.username || story.author?._id?.toString()
+    const totalChapters = Math.max(1, Number(story.chaptersCount || allChapters.length || 1))
+    const readingProgressPercent = Math.min(100, Math.round((chapter.chapterNumber / totalChapters) * 100))
 
     return (
-        <article className="max-w-3xl mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-10">
-            {/* reader top navigation bar */}
-            <nav className="flex items-center justify-between border-b border-border pb-4 text-xs">
-                <Link
-                    href={`/story/${story.slug}`}
-                    className="text-muted hover:text-foreground transition-colors font-medium"
-                >
-                    ← {story.title}
-                </Link>
-
-                <div className="flex items-center gap-3">
-                    <span className="font-mono font-semibold text-foreground">
-                        CH {chapter.chapterNumber} / {story.chaptersCount}
-                    </span>
-
-                    <Link
-                        href={`/story/${story.slug}`}
-                        className="rounded-lg bg-surface border border-border px-2.5 py-1 text-foreground hover:border-accent hover:text-accent transition-colors"
+        <EditorialPageView transitionKey={`${story.slug}-${chapter.chapterNumber}`}>
+            <article className="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
+                {/* reader top navigation bar & hairline reading progress */}
+                <div className="space-y-3">
+                    <nav
+                        aria-label="Chapter breadcrumb"
+                        className="flex items-center justify-between gap-3 text-xs"
                     >
-                        Index
-                    </Link>
-                </div>
-            </nav>
+                        <Link
+                            href={`/story/${story.slug}`}
+                            transitionTypes={["nav-back"]}
+                            className="text-muted hover:text-foreground transition-colors font-medium truncate"
+                        >
+                            ← {story.title}
+                        </Link>
 
-            {/* chapter title header */}
-            <header className="space-y-3 text-center pt-2">
+                        <div className="flex items-center gap-2.5 shrink-0">
+                            {isAuthor && (
+                                <Link
+                                    href={`/write/stories/${story._id.toString()}/chapters/${chapter._id.toString()}`}
+                                    className="rounded-lg border border-border bg-surface px-2.5 py-1 text-[11px] font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
+                                >
+                                    Edit
+                                </Link>
+                            )}
+
+                            <span className="font-mono text-[11px] font-semibold text-foreground">
+                                CH {chapter.chapterNumber} / {totalChapters}
+                            </span>
+
+                            <Link
+                                href={`/story/${story.slug}`}
+                                transitionTypes={["nav-back"]}
+                                className="rounded-lg bg-surface border border-border px-2.5 py-1 text-foreground hover:border-accent hover:text-accent transition-colors"
+                            >
+                                Index
+                            </Link>
+                        </div>
+                    </nav>
+
+                {/* subtle book progress bar */}
+                <div
+                    aria-hidden="true"
+                    className="h-1 w-full rounded-full bg-surface-elevated overflow-hidden"
+                >
+                    <div
+                        className="h-full rounded-full bg-accent transition-all"
+                        style={{
+                            width: `${readingProgressPercent}%`,
+                        }}
+                    />
+                </div>
+            </div>
+
+            {/* chapter title spread */}
+            <header className="space-y-3 text-center pt-2 pb-1">
                 {(story.isPlatformStory || story.isFeatured) && (
                     <div className="flex items-center justify-center gap-2">
                         {story.isPlatformStory && (
@@ -214,28 +249,44 @@ export default async function ChapterReaderPage({ params }) {
                     </div>
                 )}
 
-                <p className="text-[11px] uppercase tracking-widest text-accent font-semibold">
+                <p className="font-mono text-[11px] uppercase tracking-widest text-accent font-semibold">
                     Chapter {chapter.chapterNumber}
                 </p>
 
-                <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-foreground leading-tight">
+                <h1 className="font-serif text-3xl sm:text-4xl font-semibold tracking-tight text-foreground leading-[1.15]">
                     {chapter.title}
                 </h1>
 
                 <p className="text-xs text-muted">
-                    By {story.author?.name} • {chapter.wordCount} words • ~{chapter.readTimeMinutes} min read
+                    By{" "}
+                    <Link
+                        href={`/profile/${authorHandle}`}
+                        className="font-medium text-foreground-secondary hover:text-accent transition-colors"
+                    >
+                        {story.author?.name}
+                    </Link>{" "}
+                    • {chapter.wordCount} words • ~{chapter.readTimeMinutes} min read
                 </p>
             </header>
 
             {/*
               chapter reading body
-              enforces select-none and server-only html delivery to protect against casual copying
+              enforces select-none and server-only html delivery inside calm book margins
             */}
             {accessResult.hasAccess ? (
-                <section
-                    className="select-none editorial-prose max-w-none rounded-2xl border border-border bg-surface px-6 py-8 sm:px-10 sm:py-12 shadow-2xs"
-                    dangerouslySetInnerHTML={{ __html: plainContent }}
-                />
+                <>
+                    <section
+                        className="select-none editorial-prose max-w-none rounded-2xl border border-border bg-surface px-6 py-9 sm:px-12 sm:py-14 shadow-2xs"
+                        dangerouslySetInnerHTML={{ __html: plainContent }}
+                    />
+
+                    <div
+                        aria-hidden="true"
+                        className="text-center text-xs tracking-[0.45em] text-muted select-none pt-1"
+                    >
+                        •••
+                    </div>
+                </>
             ) : (
                 /* premium content paywall lock notice with pricing breakdown */
                 <div className="rounded-2xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6 shadow-2xs">
@@ -333,22 +384,29 @@ export default async function ChapterReaderPage({ params }) {
                 </div>
             )}
 
-            {/* chapter bottom navigation bar */}
-            <footer className="flex items-center justify-between border-t border-border pt-8 text-xs">
+            {/* sequential chapter navigation footer cards */}
+            <footer className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-stretch border-t border-border pt-8 text-xs">
                 {previousChapter ? (
                     <Link
                         href={`/story/${story.slug}/chapter/${previousChapter.chapterNumber}`}
-                        className="rounded-lg border border-border px-4 py-2 text-foreground hover:bg-surface-hover transition-colors font-medium"
+                        transitionTypes={["nav-back"]}
+                        className="rounded-xl border border-border bg-surface px-4 py-3 text-left hover:border-accent hover:bg-surface-hover transition-colors flex flex-col justify-center gap-0.5"
                     >
-                        ← Chapter {previousChapter.chapterNumber}
+                        <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
+                            ← Previous
+                        </span>
+                        <span className="font-serif text-sm font-medium text-foreground truncate">
+                            Ch. {previousChapter.chapterNumber}{previousChapter.title ? `: ${previousChapter.title}` : ""}
+                        </span>
                     </Link>
                 ) : (
-                    <div />
+                    <div className="hidden sm:block" />
                 )}
 
                 <Link
                     href={`/story/${story.slug}`}
-                    className="text-muted hover:text-foreground font-medium"
+                    transitionTypes={["nav-back"]}
+                    className="rounded-xl border border-border bg-surface-elevated/60 px-4 py-3 text-center text-muted hover:text-foreground hover:border-border-hover transition-colors font-medium flex items-center justify-center"
                 >
                     Table of Contents
                 </Link>
@@ -356,14 +414,21 @@ export default async function ChapterReaderPage({ params }) {
                 {nextChapter ? (
                     <Link
                         href={`/story/${story.slug}/chapter/${nextChapter.chapterNumber}`}
-                        className="rounded-lg bg-accent px-4 py-2 text-accent-foreground hover:bg-accent-hover transition-colors font-medium"
+                        transitionTypes={["nav-forward"]}
+                        className="rounded-xl bg-accent px-4 py-3 text-right text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs flex flex-col justify-center gap-0.5"
                     >
-                        Chapter {nextChapter.chapterNumber} →
+                        <span className="text-[10px] font-semibold uppercase tracking-wider opacity-85">
+                            Next Chapter →
+                        </span>
+                        <span className="font-serif text-sm font-medium truncate">
+                            Ch. {nextChapter.chapterNumber}{nextChapter.title ? `: ${nextChapter.title}` : ""}
+                        </span>
                     </Link>
                 ) : (
-                    <div />
+                    <div className="hidden sm:block" />
                 )}
             </footer>
-        </article>
+            </article>
+        </EditorialPageView>
     )
 }

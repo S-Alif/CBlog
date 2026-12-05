@@ -13,6 +13,7 @@ import { ROUTES } from "@/lib/constants/routes"
 import StoryCard from "@/components/discovery/story-card"
 import DiscoveryFilterBar from "@/components/discovery/discovery-filter-bar"
 import PaginationBar from "@/components/discovery/pagination-bar"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -117,7 +118,7 @@ async function StoriesCatalogContent({ searchParams }) {
                     </p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
                     {stories.map((story) => (
                         <StoryCard
                             key={story._id.toString()}
@@ -152,7 +153,8 @@ async function StoriesCatalogContent({ searchParams }) {
  */
 export default function StoriesDiscoveryPage({ searchParams }) {
     return (
-        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-10 space-y-8">
+        <EditorialPageView>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* page title header */}
             <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-t-2 border-foreground/85 pt-5 pb-2">
                 <div className="space-y-1.5">
@@ -184,6 +186,7 @@ export default function StoriesDiscoveryPage({ searchParams }) {
             >
                 <StoriesCatalogContent searchParams={searchParams} />
             </Suspense>
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

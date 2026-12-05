@@ -286,3 +286,134 @@ body {
     max-width: 100%;
     height: auto;
 }
+
+/* ----------------------------------------------------------------
+   react view transitions — book-turn & editorial crossfade navigation
+   ---------------------------------------------------------------- */
+::view-transition {
+    pointer-events: none;
+}
+
+/* keep root swap instant so unannotated /admin staff views stay static */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation: none;
+}
+
+/* anchor persistent navigation chrome across public and studio transitions */
+::view-transition-group(site-sidebar),
+::view-transition-group(site-topbar),
+::view-transition-group(mobile-dock) {
+    animation: none;
+    z-index: 60;
+}
+
+::view-transition-old(site-sidebar),
+::view-transition-old(site-topbar),
+::view-transition-old(mobile-dock) {
+    display: none;
+}
+
+::view-transition-new(site-sidebar),
+::view-transition-new(site-topbar),
+::view-transition-new(mobile-dock) {
+    animation: none;
+}
+
+@keyframes vtFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes vtVerticalSettle {
+    from {
+        translate: 0 14px;
+    }
+    to {
+        translate: 0 0;
+    }
+}
+
+@keyframes vtVerticalDrift {
+    from {
+        translate: 0 0;
+    }
+    to {
+        translate: 0 -10px;
+    }
+}
+
+@keyframes vtSlideX {
+    from {
+        translate: var(--vt-offset-x);
+    }
+    to {
+        translate: 0;
+    }
+}
+
+/* calm literary crossfade + settle between site pages */
+::view-transition-old(.editorial-crossfade) {
+    animation:
+        150ms ease-in both vtFadeIn reverse,
+        170ms ease-in both vtVerticalDrift;
+}
+
+::view-transition-new(.editorial-crossfade) {
+    animation:
+        220ms cubic-bezier(0.22, 1, 0.36, 1) 70ms both vtFadeIn,
+        280ms cubic-bezier(0.22, 1, 0.36, 1) both vtVerticalSettle;
+}
+
+/* forward book page turn (story cards, read chapters, next chapter) */
+::view-transition-old(.page-turn-forward) {
+    --vt-offset-x: -56px;
+    animation:
+        150ms ease-in both vtFadeIn reverse,
+        280ms cubic-bezier(0.22, 1, 0.36, 1) both vtSlideX reverse;
+}
+
+::view-transition-new(.page-turn-forward) {
+    --vt-offset-x: 56px;
+    animation:
+        220ms ease-out 90ms both vtFadeIn,
+        300ms cubic-bezier(0.22, 1, 0.36, 1) both vtSlideX;
+}
+
+/* backward page turn (previous chapter, back to catalog/toc) */
+::view-transition-old(.page-turn-back) {
+    --vt-offset-x: 56px;
+    animation:
+        150ms ease-in both vtFadeIn reverse,
+        280ms cubic-bezier(0.22, 1, 0.36, 1) both vtSlideX reverse;
+}
+
+::view-transition-new(.page-turn-back) {
+    --vt-offset-x: -56px;
+    animation:
+        220ms ease-out 90ms both vtFadeIn,
+        300ms cubic-bezier(0.22, 1, 0.36, 1) both vtSlideX;
+}
+
+/* respect reduced-motion accessibility preferences */
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(*),
+    ::view-transition-new(*),
+    ::view-transition-group(*) {
+        animation-duration: 0s !important;
+        animation-delay: 0s !important;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

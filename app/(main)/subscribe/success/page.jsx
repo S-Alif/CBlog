@@ -11,6 +11,7 @@ import Link from "next/link"
 import { getSession } from "@/lib/auth/session"
 import { verifyAndFulfillCheckoutSession } from "@/lib/stripe/fulfillment"
 import { ROUTES } from "@/lib/constants/routes"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -98,16 +99,18 @@ async function SubscribeSuccessContent({ searchParams }) {
  */
 export default function SubscribeSuccessPage({ searchParams }) {
     return (
-        <div className="min-h-[75vh] bg-background flex items-center justify-center px-6">
-            <Suspense
-                fallback={
-                    <div className="text-sm text-muted">
-                        Activating your monthly pass...
-                    </div>
-                }
-            >
-                <SubscribeSuccessContent searchParams={searchParams} />
-            </Suspense>
-        </div>
+        <EditorialPageView>
+            <div className="min-h-[75vh] bg-background flex items-center justify-center px-6">
+                <Suspense
+                    fallback={
+                        <div className="text-sm text-muted">
+                            Activating your monthly pass...
+                        </div>
+                    }
+                >
+                    <SubscribeSuccessContent searchParams={searchParams} />
+                </Suspense>
+            </div>
+        </EditorialPageView>
     )
 }

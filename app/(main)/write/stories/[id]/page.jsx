@@ -13,9 +13,12 @@ import Chapter from "@/lib/db/models/chapter"
 import Coupon from "@/lib/db/models/coupon"
 import { requirePermission } from "@/lib/auth/permissions"
 import { PERMISSIONS, ROLES, hasAnyRole, hasPermission } from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 import StoryForm from "@/components/story/story-form"
 import StoryPricingForm from "@/components/story/story-pricing-form"
 import StoryCouponForm from "@/components/story/story-coupon-form"
+import StudioPageHeader from "@/components/writer/studio-page-header"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 import { calculateStoryPricing, checkFreePreviewQuota } from "@/lib/story/pricing"
 import { deleteChapterAction } from "@/lib/actions/story/delete-chapter-action"
 
@@ -99,42 +102,36 @@ export default async function ManageStoryPage({ params }) {
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-12">
+        <EditorialPageView transitionKey={story._id.toString()}>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
             {/* navigation header */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        {story.title}
-                    </h1>
-                    <p className="text-xs text-muted">
-                        Manage your chapters, metadata, and reader access options.
-                    </p>
-                </div>
-
-                <div className="flex items-center gap-4">
-                    {story.status === "published" && (
-                        <Link
-                            href={`/story/${story.slug}`}
-                            className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
-                        >
-                            View Public Book ↗
-                        </Link>
-                    )}
-
-                    <Link
-                        href="/write/my-stories"
-                        className="text-xs text-muted hover:text-foreground transition-colors"
-                    >
-                        ← All Stories
-                    </Link>
-                </div>
-            </div>
+            <StudioPageHeader
+                eyebrow="Story Control Center"
+                eyebrowTone="brass"
+                title={story.title}
+                description="Manage your chapters, metadata, coupons, and reader access options."
+                secondaryAction={{
+                    href: ROUTES.MY_STORIES,
+                    label: "← My Stories",
+                }}
+                primaryAction={
+                    story.status === "published"
+                        ? {
+                            href: `/story/${story.slug}`,
+                            label: "View Public Book ↗",
+                        }
+                        : {
+                            href: `/write/stories/${id}/chapters/new`,
+                            label: "+ Add Chapter",
+                        }
+                }
+            />
 
             {/* chapters management list section */}
             <div className="space-y-4">
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
-                        <h2 className="text-lg font-semibold text-foreground">
+                        <h2 className="font-serif text-xl font-semibold text-foreground">
                             Chapters ({chapters.length})
                         </h2>
                         <p className="text-xs text-muted">
@@ -144,7 +141,7 @@ export default async function ManageStoryPage({ params }) {
 
                     <Link
                         href={`/write/stories/${id}/chapters/new`}
-                        className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors"
+                        className="inline-flex items-center justify-center rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs shrink-0"
                     >
                         + Add Next Chapter
                     </Link>
@@ -237,7 +234,7 @@ export default async function ManageStoryPage({ params }) {
             {/* story pricing and monetization section */}
             <div className="pt-8 border-t border-border space-y-4">
                 <div>
-                    <h2 className="text-lg font-semibold text-foreground">
+                    <h2 className="font-serif text-xl font-semibold text-foreground">
                         Pricing, Discounts & Free Previews
                     </h2>
                     <p className="text-xs text-muted">
@@ -257,7 +254,7 @@ export default async function ManageStoryPage({ params }) {
             {/* story discount coupon section */}
             <div className="pt-8 border-t border-border space-y-4">
                 <div>
-                    <h2 className="text-lg font-semibold text-foreground">
+                    <h2 className="font-serif text-xl font-semibold text-foreground">
                         Promotional Coupon Code
                     </h2>
                     <p className="text-xs text-muted">
@@ -277,7 +274,7 @@ export default async function ManageStoryPage({ params }) {
             {/* story details edit form section */}
             <div className="pt-8 border-t border-border space-y-4">
                 <div>
-                    <h2 className="text-lg font-semibold text-foreground">
+                    <h2 className="font-serif text-xl font-semibold text-foreground">
                         Story Information & SEO
                     </h2>
                     <p className="text-xs text-muted">
@@ -293,6 +290,7 @@ export default async function ManageStoryPage({ params }) {
                     />
                 </div>
             </div>
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

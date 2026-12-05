@@ -140,7 +140,7 @@ export default async function ModerationQueuePage({ searchParams }) {
             </div>
 
             {/* status tab filter bar */}
-            <div className="flex border-b border-border overflow-x-auto gap-1">
+            <div className="flex flex-wrap items-center border-b border-border pb-2 gap-1.5">
                 {tabs.map((tab) => {
                     const isActive = activeTab === tab.id
                     return (

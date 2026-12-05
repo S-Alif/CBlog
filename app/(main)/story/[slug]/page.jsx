@@ -24,6 +24,7 @@ import {
 import { ROUTES } from "@/lib/constants/routes"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
 import ReportButton from "@/components/report/report-button"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -145,7 +146,26 @@ export default async function StoryDetailsPage({ params }) {
     const authorHandle = story.author?.username || story.author?._id?.toString()
 
     return (
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 sm:py-14 space-y-10">
+        <EditorialPageView transitionKey={story.slug}>
+            <div className="max-w-4xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-10">
+                {/* top story catalog breadcrumb */}
+                <nav
+                    aria-label="Story breadcrumb"
+                    className="flex items-center justify-between text-xs text-muted border-b border-border pb-4"
+                >
+                    <Link
+                        href={ROUTES.STORIES}
+                        transitionTypes={["nav-back"]}
+                        className="font-medium hover:text-foreground transition-colors"
+                    >
+                        ← Serialized Stories
+                    </Link>
+
+                <span className="font-mono text-[11px]">
+                    {story.chaptersCount} {story.chaptersCount === 1 ? "chapter" : "chapters"} • {story.viewsCount} views
+                </span>
+            </nav>
+
             {/* book jacket overview hero */}
             <div className={`rounded-2xl border bg-surface p-6 sm:p-10 space-y-8 shadow-2xs ${
                 story.isPlatformStory || story.isFeatured
@@ -287,6 +307,7 @@ export default async function StoryDetailsPage({ params }) {
                                 <Link
                                     key={chapter._id.toString()}
                                     href={`/story/${story.slug}/chapter/${chapter.chapterNumber}`}
+                                    transitionTypes={["nav-forward"]}
                                     className="px-5 py-4 flex items-center justify-between hover:bg-surface-elevated/70 transition-colors group"
                                 >
                                     <div className="space-y-1">
@@ -339,6 +360,7 @@ export default async function StoryDetailsPage({ params }) {
                     />
                 </div>
             )}
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

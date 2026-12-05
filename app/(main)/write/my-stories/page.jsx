@@ -10,7 +10,10 @@ import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
 import { requirePermission } from "@/lib/auth/permissions"
 import { PERMISSIONS } from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 import { deleteStoryAction } from "@/lib/actions/story/delete-story-action"
+import StudioPageHeader from "@/components/writer/studio-page-header"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -38,28 +41,23 @@ export default async function MyStoriesPage() {
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+        <EditorialPageView>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* dashboard header bar */}
-            <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4 pb-2">
-                <div className="space-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
-                        Fiction Catalog
-                    </span>
-                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
-                        My Serialized Stories
-                    </h1>
-                    <p className="text-xs text-muted">
-                        Publish episodic fiction, manage encrypted chapters, and earn 70% from readers.
-                    </p>
-                </div>
-
-                <Link
-                    href="/write/stories"
-                    className="rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
-                >
-                    + New Story
-                </Link>
-            </div>
+            <StudioPageHeader
+                eyebrow="Fiction Catalog"
+                eyebrowTone="brass"
+                title="My Serialized Stories"
+                description="Publish episodic fiction, manage encrypted chapters, and earn 70% from readers."
+                secondaryAction={{
+                    href: ROUTES.WRITER_DASHBOARD,
+                    label: "Dashboard",
+                }}
+                primaryAction={{
+                    href: ROUTES.WRITE_STORY,
+                    label: "+ New Story",
+                }}
+            />
 
             {/* stories list container */}
             {stories.length === 0 ? (
@@ -91,7 +89,7 @@ export default async function MyStoriesPage() {
                                     {/* story title and badges */}
                                     <div className="space-y-1">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <h2 className="text-base font-semibold text-foreground">
+                                            <h2 className="font-serif text-lg font-semibold text-foreground">
                                                 {story.title}
                                             </h2>
 
@@ -159,6 +157,7 @@ export default async function MyStoriesPage() {
                     })}
                 </div>
             )}
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

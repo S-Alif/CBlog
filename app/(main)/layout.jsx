@@ -2,11 +2,10 @@
  * main public route layout — app/(main)/layout.jsx
  *
  * wraps public reading, profile, subscription, and writer workspace routes
- * with the shared navigation header and editorial footer.
+ * inside the unified sidebar, mobile floating dock, and editorial footer shell.
  */
 
-import SiteHeader from "@/components/layout/site-header"
-import SiteFooter from "@/components/layout/site-footer"
+import AppShell from "@/components/layout/app-shell"
 
 /**
  * layout shell for public and member routes inside (main).
@@ -17,17 +16,8 @@ import SiteFooter from "@/components/layout/site-footer"
  */
 export default function MainLayout({ children }) {
     return (
-        <div className="flex flex-1 flex-col">
-            {/* shared global navbar */}
-            <SiteHeader />
-
-            {/* route page content */}
-            <div className="flex-1">
-                {children}
-            </div>
-
-            {/* shared global footer */}
-            <SiteFooter />
-        </div>
+        <AppShell>
+            {children}
+        </AppShell>
     )
 }

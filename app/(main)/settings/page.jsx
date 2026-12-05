@@ -10,6 +10,7 @@ import { redirect } from "next/navigation"
 import { requireAuth, getCurrentUser } from "@/lib/auth/permissions"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import ProfileEditForm from "@/components/profile/profile-edit-form"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 /* disable instant navigation prerender check since this route reads session cookies */
 export const instant = false
@@ -64,7 +65,8 @@ async function SettingsContent() {
  */
 export default function SettingsPage() {
     return (
-        <div className="max-w-2xl mx-auto px-4 py-12 space-y-8">
+        <EditorialPageView>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* page title header */}
             <div className="space-y-1 border-t-2 border-foreground/85 pt-4">
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
@@ -90,6 +92,7 @@ export default function SettingsPage() {
                     <SettingsContent />
                 </Suspense>
             </div>
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

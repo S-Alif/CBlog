@@ -5,13 +5,15 @@
  * updating a published post resubmits it for moderation.
  */
 
-import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Blog from "@/lib/db/models/blog"
 import { requirePermission } from "@/lib/auth/permissions"
 import { PERMISSIONS, ROLES, hasAnyRole } from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 import BlogForm from "@/components/blog/blog-form"
+import StudioPageHeader from "@/components/writer/studio-page-header"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -61,31 +63,25 @@ export default async function EditBlogPage({ params }) {
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+        <EditorialPageView transitionKey={blog._id.toString()}>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* edit page header bar */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        Edit Article
-                    </h1>
-                    <p className="text-xs text-muted">
-                        Changes to published articles will be submitted for editorial approval.
-                    </p>
-                </div>
-
-                <Link
-                    href="/write/my-blogs"
-                    className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
-                >
-                    ← Back to My Articles
-                </Link>
-            </div>
+            <StudioPageHeader
+                eyebrow="Editorial Composer"
+                title="Edit Article"
+                description="Changes to published articles will be submitted for editorial approval."
+                secondaryAction={{
+                    href: ROUTES.MY_BLOGS,
+                    label: "← My Articles",
+                }}
+            />
 
             {/* article editing form */}
             <BlogForm
                 blog={plainBlogData}
                 isAdmin={isAdmin}
             />
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

@@ -15,8 +15,8 @@ import { ROUTES } from "@/lib/constants/routes"
  */
 export default function SiteFooter() {
     return (
-        <footer className="border-t border-border bg-surface-elevated/60 mt-20">
-            <div className="max-w-6xl mx-auto px-4 sm:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-8 text-xs">
+        <footer className="border-t border-border bg-surface-elevated/60 mt-20 pb-24 lg:pb-0">
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-12 gap-8 text-xs">
                 {/* left brand colophon */}
                 <div className="md:col-span-6 space-y-3">
                     <div className="flex items-center gap-2.5">

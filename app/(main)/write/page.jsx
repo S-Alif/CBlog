@@ -5,10 +5,12 @@
  * restricted to writers and administrators.
  */
 
-import Link from "next/link"
 import { requirePermission } from "@/lib/auth/permissions"
 import { PERMISSIONS, ROLES, hasAnyRole } from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 import BlogForm from "@/components/blog/blog-form"
+import StudioPageHeader from "@/components/writer/studio-page-header"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -27,32 +29,26 @@ export default async function WriteBlogPage() {
     const isAdmin = hasAnyRole(session.roles, [ROLES.ADMIN])
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+        <EditorialPageView>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* write page header bar */}
-            <div className="flex items-end justify-between border-t-2 border-foreground/85 pt-4 pb-2">
-                <div className="space-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-widest text-accent">
-                        Editorial Composer
-                    </span>
-                    <h1 className="font-serif text-3xl font-semibold tracking-tight text-foreground">
-                        Create Article
-                    </h1>
-                    <p className="text-xs text-muted">
-                        Publish your essays freely to the StoryBlogs community.
-                    </p>
-                </div>
-
-                {/* link to personal blog dashboard */}
-                <Link
-                    href="/write/my-blogs"
-                    className="text-xs font-semibold text-accent hover:text-accent-hover transition-colors"
-                >
-                    View My Articles →
-                </Link>
-            </div>
+            <StudioPageHeader
+                eyebrow="Editorial Composer"
+                title="Create Article"
+                description="Publish your essays freely to the StoryBlogs community."
+                secondaryAction={{
+                    href: ROUTES.MY_BLOGS,
+                    label: "My Articles",
+                }}
+                primaryAction={{
+                    href: ROUTES.WRITER_DASHBOARD,
+                    label: "Dashboard",
+                }}
+            />
 
             {/* article authoring form */}
             <BlogForm isAdmin={isAdmin} />
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

@@ -55,6 +55,7 @@ export default function StoryCard({ story }) {
                 <h3 className="font-serif text-xl font-semibold text-foreground leading-snug tracking-tight">
                     <Link
                         href={`/story/${story.slug}`}
+                        transitionTypes={["nav-forward"]}
                         className="group-hover:text-accent transition-colors"
                     >
                         {story.title}
@@ -104,6 +105,7 @@ export default function StoryCard({ story }) {
                     {(story.chaptersCount || 0) > 0 && (
                         <Link
                             href={`/story/${story.slug}/chapter/1`}
+                            transitionTypes={["nav-forward"]}
                             className="text-muted hover:text-foreground transition-colors"
                         >
                             Ch. 1
@@ -111,6 +113,7 @@ export default function StoryCard({ story }) {
                     )}
                     <Link
                         href={`/story/${story.slug}`}
+                        transitionTypes={["nav-forward"]}
                         className="text-accent hover:text-accent-hover transition-colors"
                     >
                         Read →

@@ -21,6 +21,7 @@ import {
 } from "@/lib/seo/metadata"
 import { ROUTES } from "@/lib/constants/routes"
 import ReportButton from "@/components/report/report-button"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -127,24 +128,42 @@ export default async function BlogReaderPage({ params }) {
     const authorHandle = blog.author?.username || blog.author?._id?.toString()
 
     return (
-        <article className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
-            {/* article header */}
-            <header className="space-y-6 border-b border-border pb-8">
-                {/* tags and reading time badges */}
-                <div className="flex flex-wrap items-center gap-2">
-                    {blog.tags?.map((tag) => (
-                        <Link
-                            key={tag}
-                            href={`${ROUTES.BLOGS}?tag=${encodeURIComponent(tag)}`}
-                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface-elevated border border-border text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
-                        >
-                            #{tag}
-                        </Link>
-                    ))}
-                    <span className="text-xs text-muted font-mono ml-1">
-                        • {blog.readTimeMinutes} min read
-                    </span>
-                </div>
+        <EditorialPageView transitionKey={blog.slug}>
+            <article className="max-w-3xl mx-auto px-4 sm:px-8 py-8 sm:py-12 space-y-8">
+                {/* top reading navigation strip */}
+                <nav
+                    aria-label="Article breadcrumb"
+                    className="flex items-center justify-between gap-3 text-xs text-muted border-b border-border pb-4"
+                >
+                    <Link
+                        href={ROUTES.BLOGS}
+                        transitionTypes={["nav-back"]}
+                        className="font-medium hover:text-foreground transition-colors"
+                    >
+                        ← Blogs &amp; Essays
+                    </Link>
+
+                <span className="font-mono text-[11px]">
+                    {blog.readTimeMinutes} min read • {blog.viewsCount} reads
+                </span>
+            </nav>
+
+            {/* article masthead & byline */}
+            <header className="space-y-6 pb-2">
+                {/* tags row */}
+                {blog.tags?.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                        {blog.tags.map((tag) => (
+                            <Link
+                                key={tag}
+                                href={`${ROUTES.BLOGS}?tag=${encodeURIComponent(tag)}`}
+                                className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-surface-elevated border border-border text-foreground-secondary hover:border-accent hover:text-accent transition-colors"
+                            >
+                                #{tag}
+                            </Link>
+                        ))}
+                    </div>
+                )}
 
                 {/* main article title */}
                 <h1 className="font-serif text-3xl sm:text-5xl font-semibold tracking-tight text-foreground leading-[1.12]">
@@ -153,13 +172,13 @@ export default async function BlogReaderPage({ params }) {
 
                 {/* article subtitle / excerpt */}
                 {blog.excerpt && (
-                    <p className="font-serif text-lg sm:text-xl text-muted leading-relaxed">
+                    <p className="font-serif text-lg sm:text-xl text-foreground-secondary leading-relaxed">
                         {blog.excerpt}
                     </p>
                 )}
 
                 {/* author profile byline */}
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-border/80">
                     <Link
                         href={`/profile/${authorHandle}`}
                         className="flex items-center gap-3 group"
@@ -185,7 +204,7 @@ export default async function BlogReaderPage({ params }) {
                                 {blog.author?.name}
                             </p>
                             <p className="text-xs text-muted">
-                                Published {publishedDate} • {blog.viewsCount} reads
+                                Published {publishedDate}
                             </p>
                         </div>
                     </Link>
@@ -194,7 +213,7 @@ export default async function BlogReaderPage({ params }) {
                     {isAuthor && (
                         <Link
                             href={`/write/${blog._id.toString()}`}
-                            className="rounded-lg border border-border bg-surface px-3.5 py-1.5 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
+                            className="rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
                         >
                             Edit Article
                         </Link>
@@ -204,15 +223,23 @@ export default async function BlogReaderPage({ params }) {
 
             {/*
               ssr article content delivery
-              rendered directly from server as html without sending raw json to client
+              rendered inside a calm elevated paper folio at optimal 65-72ch reading measure
             */}
             <section
-                className="editorial-prose max-w-none"
+                className="editorial-prose max-w-none rounded-2xl border border-border bg-surface px-6 py-8 sm:px-11 sm:py-12 shadow-2xs"
                 dangerouslySetInnerHTML={{ __html: blog.content }}
             />
 
+            {/* quiet colophon mark */}
+            <div
+                aria-hidden="true"
+                className="text-center text-xs tracking-[0.45em] text-muted select-none pt-1"
+            >
+                •••
+            </div>
+
             {/* author sign-off footer card */}
-            <footer className="pt-10 border-t border-border space-y-4">
+            <footer className="space-y-6">
                 <div className="rounded-2xl border border-border bg-surface-elevated/70 p-6 flex flex-col sm:flex-row items-start sm:items-center gap-5">
                     <div className="h-14 w-14 rounded-full border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0">
                         {blog.author?.avatar ? (
@@ -229,8 +256,11 @@ export default async function BlogReaderPage({ params }) {
                     </div>
 
                     <div className="space-y-1 flex-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-widest text-muted">
+                            Written By
+                        </p>
                         <h3 className="font-serif text-lg font-semibold text-foreground">
-                            Written by {blog.author?.name}
+                            {blog.author?.name}
                         </h3>
                         {blog.author?.bio && (
                             <p className="text-xs text-muted leading-relaxed line-clamp-2">
@@ -241,15 +271,23 @@ export default async function BlogReaderPage({ params }) {
 
                     <Link
                         href={`/profile/${authorHandle}`}
-                        className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors self-start sm:self-auto"
+                        className="rounded-xl border border-border bg-surface px-4 py-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors self-start sm:self-auto"
                     >
                         View Profile →
                     </Link>
                 </div>
 
-                {/* report blog control */}
-                {blog.status === "published" && (
-                    <div className="pt-4">
+                {/* archive return & moderation report controls */}
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border pt-5">
+                    <Link
+                        href={ROUTES.BLOGS}
+                        transitionTypes={["nav-back"]}
+                        className="text-xs font-medium text-muted hover:text-accent transition-colors"
+                    >
+                        ← Explore More Blogs
+                    </Link>
+
+                    {blog.status === "published" && (
                         <ReportButton
                             targetType="blog"
                             targetId={blog._id.toString()}
@@ -258,9 +296,10 @@ export default async function BlogReaderPage({ params }) {
                             isAuthor={isAuthor}
                             alreadyReported={Boolean(existingReport)}
                         />
-                    </div>
-                )}
+                    )}
+                </div>
             </footer>
-        </article>
+            </article>
+        </EditorialPageView>
     )
 }

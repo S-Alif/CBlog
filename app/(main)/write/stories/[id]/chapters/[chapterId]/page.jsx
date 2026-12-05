@@ -5,7 +5,6 @@
  * decrypts the chapter manuscript in server memory so the author can edit it.
  */
 
-import Link from "next/link"
 import { notFound, redirect } from "next/navigation"
 import connectToDatabase from "@/lib/db/connect"
 import Story from "@/lib/db/models/story"
@@ -14,6 +13,8 @@ import { requirePermission } from "@/lib/auth/permissions"
 import { PERMISSIONS, ROLES, hasAnyRole } from "@/lib/constants/roles"
 import { decryptStoryContent } from "@/lib/crypto/encryption"
 import ChapterForm from "@/components/story/chapter-form"
+import StudioPageHeader from "@/components/writer/studio-page-header"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
 
@@ -66,31 +67,26 @@ export default async function EditChapterPage({ params }) {
     }
 
     return (
-        <div className="max-w-4xl mx-auto px-4 py-12 space-y-8">
+        <EditorialPageView transitionKey={chapter._id.toString()}>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-8">
             {/* navigation bar */}
-            <div className="flex items-center justify-between border-b border-border pb-4">
-                <div className="space-y-1">
-                    <h1 className="text-2xl font-bold tracking-tight text-foreground">
-                        {story.title} — Edit Chapter {chapter.chapterNumber}
-                    </h1>
-                    <p className="text-xs text-muted">
-                        Modifications will be re-encrypted using AES-256-GCM.
-                    </p>
-                </div>
-
-                <Link
-                    href={`/write/stories/${id}`}
-                    className="text-xs font-medium text-accent hover:text-accent-hover transition-colors"
-                >
-                    ← Back to Story
-                </Link>
-            </div>
+            <StudioPageHeader
+                eyebrow={`Editing Chapter ${chapter.chapterNumber}`}
+                eyebrowTone="brass"
+                title={story.title}
+                description="Modifications will be re-encrypted using AES-256-GCM before storage."
+                secondaryAction={{
+                    href: `/write/stories/${id}`,
+                    label: "← Back to Story",
+                }}
+            />
 
             {/* chapter authoring form */}
             <ChapterForm
                 storyId={id}
                 chapter={plainChapterData}
             />
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

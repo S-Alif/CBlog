@@ -6,6 +6,7 @@
  */
 
 import Link from "next/link"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const metadata = {
     title: "Access Denied",
@@ -23,7 +24,8 @@ export const metadata = {
  */
 export default function UnauthorizedPage() {
     return (
-        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6 shadow-2xs">
+        <EditorialPageView>
+            <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 text-center space-y-6 shadow-2xs">
             {/* warning icon badge */}
             <div className="inline-flex h-14 w-14 items-center justify-center rounded-full border border-destructive/30 bg-destructive/10 text-destructive font-serif text-2xl font-bold">
                 !
@@ -55,6 +57,7 @@ export default function UnauthorizedPage() {
                     Switch Account
                 </Link>
             </div>
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

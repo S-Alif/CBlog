@@ -7,6 +7,7 @@
 
 import Link from "next/link"
 import ForgotPasswordForm from "@/components/auth/forgot-password-form"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 import { buildPlatformPageMetadata } from "@/lib/seo/metadata"
 import { ROUTES } from "@/lib/constants/routes"
 
@@ -26,7 +27,8 @@ export async function generateMetadata() {
  */
 export default function ForgotPasswordPage() {
     return (
-        <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 space-y-7 shadow-2xs">
+        <EditorialPageView>
+            <div className="w-full max-w-md rounded-2xl border border-border bg-surface p-8 sm:p-10 space-y-7 shadow-2xs">
             {/* page header */}
             <div className="text-center space-y-2">
                 <span className="text-[11px] font-semibold uppercase tracking-widest text-brass">
@@ -53,6 +55,7 @@ export default function ForgotPasswordPage() {
                     Sign in
                 </Link>
             </p>
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }

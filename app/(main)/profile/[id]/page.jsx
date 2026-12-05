@@ -13,7 +13,16 @@ import Blog from "@/lib/db/models/blog"
 import Story from "@/lib/db/models/story"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
-import { ROLE_BADGE_STYLES, ROLE_LABELS, ROLES } from "@/lib/constants/roles"
+import {
+    PERMISSIONS,
+    ROLE_BADGE_STYLES,
+    ROLE_LABELS,
+    ROLES,
+    STAFF_ROLES,
+    hasAnyRole,
+    hasPermission,
+} from "@/lib/constants/roles"
+import { ROUTES } from "@/lib/constants/routes"
 import { BLOG_STATUS, STORY_STATUS } from "@/lib/constants/content"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import { getUserLibrary } from "@/lib/story/library"
@@ -24,6 +33,7 @@ import {
 import PurchasedLibrarySection from "@/components/story/purchased-library-section"
 import StoryCard from "@/components/discovery/story-card"
 import BlogCard from "@/components/discovery/blog-card"
+import EditorialPageView from "@/components/layout/editorial-page-view"
 
 /* disable instant navigation prerender check for dynamic database lookup */
 export const instant = false
@@ -136,9 +146,14 @@ export default async function ProfilePage({ params }) {
     /* translate opaque db role codes into logical roles and styles */
     const userRoleInfo = serializeUserRoles(user)
     const displayRoles = userRoleInfo.roles.length > 0 ? userRoleInfo.roles : [ROLES.READER]
+    const canViewDashboard = isOwner && hasPermission(userRoleInfo.roles, PERMISSIONS.VIEW_OWN_ANALYTICS)
+    const canWriteStory = isOwner && hasPermission(userRoleInfo.roles, PERMISSIONS.WRITE_STORY)
+    const canWriteBlog = isOwner && hasPermission(userRoleInfo.roles, PERMISSIONS.WRITE_BLOG)
+    const isStaffMember = isOwner && hasAnyRole(userRoleInfo.roles, STAFF_ROLES)
 
     return (
-        <div className="max-w-5xl mx-auto px-4 sm:px-8 py-12 space-y-12">
+        <EditorialPageView transitionKey={user._id.toString()}>
+            <div className="w-full px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10">
             {/* profile header banner */}
             <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8 space-y-6 shadow-2xs">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
@@ -191,14 +206,48 @@ export default async function ProfilePage({ params }) {
                         </div>
                     </div>
 
-                    {/* edit profile action button for profile owner */}
+                    {/* workspace shortcuts and edit profile actions for owner */}
                     {isOwner && (
-                        <Link
-                            href="/settings"
-                            className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-surface-hover transition-colors"
-                        >
-                            Edit Profile
-                        </Link>
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {canViewDashboard && (
+                                <Link
+                                    href={ROUTES.WRITER_DASHBOARD}
+                                    className="rounded-xl bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover transition-colors shadow-xs"
+                                >
+                                    Writer Dashboard
+                                </Link>
+                            )}
+                            {canWriteStory && (
+                                <Link
+                                    href={ROUTES.MY_STORIES}
+                                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors"
+                                >
+                                    My Stories
+                                </Link>
+                            )}
+                            {canWriteBlog && (
+                                <Link
+                                    href={ROUTES.WRITE_BLOG}
+                                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors"
+                                >
+                                    Write Article
+                                </Link>
+                            )}
+                            {isStaffMember && (
+                                <Link
+                                    href={ROUTES.ADMIN_MODERATION}
+                                    className="rounded-xl border border-brass/35 bg-brass-surface px-3 py-2 text-xs font-semibold text-brass hover:opacity-90 transition-opacity"
+                                >
+                                    Operations Hub
+                                </Link>
+                            )}
+                            <Link
+                                href={ROUTES.SETTINGS}
+                                className="rounded-xl border border-border px-3.5 py-2 text-xs font-medium text-foreground-secondary hover:text-foreground hover:bg-surface-hover transition-colors"
+                            >
+                                Edit Profile
+                            </Link>
+                        </div>
                     )}
                 </div>
 
@@ -307,7 +356,7 @@ export default async function ProfilePage({ params }) {
                                 <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
                                     Serialized Stories ({authoredStories.length})
                                 </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                                     {authoredStories.map((story) => (
                                         <StoryCard
                                             key={story._id.toString()}
@@ -323,7 +372,7 @@ export default async function ProfilePage({ params }) {
                                 <h3 className="text-[11px] font-semibold uppercase tracking-widest text-muted">
                                     Free Articles ({authoredBlogs.length})
                                 </h3>
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                                     {authoredBlogs.map((blog) => (
                                         <BlogCard
                                             key={blog._id.toString()}
@@ -336,6 +385,7 @@ export default async function ProfilePage({ params }) {
                     </div>
                 )}
             </div>
-        </div>
+            </div>
+        </EditorialPageView>
     )
 }
