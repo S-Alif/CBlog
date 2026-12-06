@@ -14,8 +14,15 @@ import Purchase from "@/lib/db/models/purchase"
 import Report from "@/lib/db/models/report"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
+import { getCurrentUser } from "@/lib/auth/permissions"
+import { serializeUserRoles } from "@/lib/auth/role-mapper"
+import {
+    PERMISSIONS,
+    hasPermission,
+} from "@/lib/constants/roles"
 import { calculateStoryPricing } from "@/lib/story/pricing"
 import { getStorySubscriptionStatus } from "@/lib/story/library"
+import { getThreadedCommentsForTarget } from "@/lib/comment/queries"
 import { STORY_STATUS } from "@/lib/constants/content"
 import {
     buildContentSeoMetadata,
@@ -24,6 +31,7 @@ import {
 import { ROUTES } from "@/lib/constants/routes"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
 import ReportButton from "@/components/report/report-button"
+import CommentSection from "@/components/comment/comment-section"
 import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
@@ -122,7 +130,13 @@ export default async function StoryDetailsPage({ params }) {
         story.isPlatformStory
     )
 
-    const [existingFullPurchase, subscriptionStatus, existingReport] = await Promise.all([
+    const [
+        existingFullPurchase,
+        subscriptionStatus,
+        existingReport,
+        currentUser,
+        commentsData,
+    ] = await Promise.all([
         session?.userId
             ? Purchase.findOne({
                   user: session.userId,
@@ -141,7 +155,25 @@ export default async function StoryDetailsPage({ params }) {
                   reporter: session.userId,
               })
             : null,
+        session?.userId ? getCurrentUser() : null,
+        story.status === "published"
+            ? getThreadedCommentsForTarget({
+                  targetType: "story",
+                  targetId: story._id.toString(),
+                  contentAuthorId: story.author?._id?.toString() || null,
+                  viewerId: session?.userId || null,
+              })
+            : Promise.resolve({
+                  totalVisibleCount: 0,
+                  threads: [],
+              }),
     ])
+
+    const isActiveViewer = Boolean(currentUser && !currentUser.isBanned)
+    const liveRoles = isActiveViewer ? serializeUserRoles(currentUser).roles : []
+    const canComment = hasPermission(liveRoles, PERMISSIONS.CREATE_COMMENT)
+    const canFlagComments = hasPermission(liveRoles, PERMISSIONS.CREATE_REPORT)
+    const canModerateComments = hasPermission(liveRoles, PERMISSIONS.MODERATE_COMMENTS)
 
     const authorHandle = story.author?.username || story.author?._id?.toString()
 
@@ -359,6 +391,21 @@ export default async function StoryDetailsPage({ params }) {
                         alreadyReported={Boolean(existingReport)}
                     />
                 </div>
+            )}
+
+            {/* threaded reader discussion */}
+            {story.status === "published" && (
+                <CommentSection
+                    targetType="story"
+                    targetId={story._id.toString()}
+                    redirectPath={`/story/${story.slug}`}
+                    initialTotalCount={commentsData.totalVisibleCount}
+                    initialThreads={commentsData.threads}
+                    isLoggedIn={isActiveViewer}
+                    canComment={canComment}
+                    canFlag={canFlagComments}
+                    canModerate={canModerateComments}
+                />
             )}
             </div>
         </EditorialPageView>

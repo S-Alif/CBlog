@@ -55,6 +55,7 @@ async function AdminOverviewContent() {
         hasPermission(roles, PERMISSIONS.SUGGEST_BLOG_EDIT)
         || hasPermission(roles, PERMISSIONS.MODERATE_BLOG_QUEUE)
     const canReviewReports = hasPermission(roles, PERMISSIONS.REVIEW_REPORTED_CONTENT)
+    const canModerateComments = hasPermission(roles, PERMISSIONS.MODERATE_COMMENTS)
     const canCurateStories =
         hasPermission(roles, PERMISSIONS.PUBLISH_PLATFORM_STORY)
         || hasPermission(roles, PERMISSIONS.FEATURE_STORY)
@@ -92,6 +93,15 @@ async function AdminOverviewContent() {
             highlight: metrics.moderation.flaggedReportsCount > 0
                 ? `${metrics.moderation.flaggedReportsCount} auto-flagged`
                 : "Queue clear",
+        },
+        canModerateComments && {
+            href: ROUTES.ADMIN_COMMENTS,
+            title: "Comment Moderation",
+            description: "Review reader-flagged comments across blogs and serialized stories.",
+            metric: `${metrics.moderation.flaggedCommentsCount} flagged`,
+            highlight: metrics.moderation.flaggedCommentsCount > 0
+                ? "Needs review"
+                : "Threads clean",
         },
         canCurateStories && {
             href: ROUTES.ADMIN_STORIES,
