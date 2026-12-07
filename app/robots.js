@@ -23,6 +23,7 @@ export default function robots() {
                 disallow: [
                     "/admin/",
                     "/write/",
+                    "/following",
                     "/settings",
                     "/api/",
                     "/purchase/",

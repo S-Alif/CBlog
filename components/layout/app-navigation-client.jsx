@@ -85,10 +85,10 @@ function buildMobileDockItems({
     studioLinks,
     operationsLinks,
 }) {
-    const homeItem = discoverLinks[0]
-    const storiesItem = discoverLinks[1]
-    const blogsItem = discoverLinks[2]
-    const passItem = discoverLinks[3]
+    const homeItem = discoverLinks.find((item) => item.id === "home")
+    const storiesItem = discoverLinks.find((item) => item.id === "stories")
+    const blogsItem = discoverLinks.find((item) => item.id === "blogs")
+    const passItem = discoverLinks.find((item) => item.id === "subscribe")
 
     const inOperationsArea = pathname?.startsWith("/admin") && operationsLinks.length > 0
 

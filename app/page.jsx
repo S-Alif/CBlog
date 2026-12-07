@@ -124,6 +124,7 @@ async function MemberLibraryBanner() {
     const isStaff = hasAnyRole(activeRoles, STAFF_ROLES)
     const isAuthor = hasAnyRole(activeRoles, AUTHOR_ROLES)
     const canViewWriterDashboard = hasPermission(activeRoles, PERMISSIONS.VIEW_OWN_ANALYTICS)
+    const canFollowWriters = hasPermission(activeRoles, PERMISSIONS.FOLLOW_WRITER)
     const library = await getUserLibrary(currentUser._id.toString())
 
     return (
@@ -155,6 +156,14 @@ async function MemberLibraryBanner() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+                    {canFollowWriters && (
+                        <Link
+                            href={ROUTES.FOLLOWING}
+                            className="rounded-lg border border-border px-3 py-1.5 text-foreground hover:border-accent hover:text-accent transition-colors"
+                        >
+                            Following Feed
+                        </Link>
+                    )}
                     {canViewWriterDashboard && (
                         <Link
                             href={ROUTES.WRITER_DASHBOARD}

@@ -13,6 +13,7 @@ import Blog from "@/lib/db/models/blog"
 import Story from "@/lib/db/models/story"
 import User from "@/lib/db/models/user"
 import { getSession } from "@/lib/auth/session"
+import { getCurrentUser } from "@/lib/auth/permissions"
 import {
     PERMISSIONS,
     ROLE_BADGE_STYLES,
@@ -26,6 +27,7 @@ import { ROUTES } from "@/lib/constants/routes"
 import { BLOG_STATUS, STORY_STATUS } from "@/lib/constants/content"
 import { serializeUserRoles } from "@/lib/auth/role-mapper"
 import { getUserLibrary } from "@/lib/story/library"
+import { getFollowSummary } from "@/lib/follow/queries"
 import {
     buildContentSeoMetadata,
     getGlobalFallbackOgImage,
@@ -33,6 +35,7 @@ import {
 import PurchasedLibrarySection from "@/components/story/purchased-library-section"
 import StoryCard from "@/components/discovery/story-card"
 import BlogCard from "@/components/discovery/blog-card"
+import FollowButton from "@/components/follow/follow-button"
 import EditorialPageView from "@/components/layout/editorial-page-view"
 
 /* disable instant navigation prerender check for dynamic database lookup */
@@ -110,11 +113,17 @@ export default async function ProfilePage({ params }) {
         notFound()
     }
 
-    /* check if active viewer owns this profile and load library + authored works */
+    /* check if active viewer owns this profile and load library, follow state, + authored works */
     const session = await getSession()
     const isOwner = session?.userId === user._id.toString()
 
-    const [ownerLibrary, authoredStories, authoredBlogs] = await Promise.all([
+    const [
+        ownerLibrary,
+        authoredStories,
+        authoredBlogs,
+        followSummary,
+        viewerAccount,
+    ] = await Promise.all([
         isOwner ? getUserLibrary(user._id.toString()) : null,
         Story.find({
             author: user._id,
@@ -133,7 +142,17 @@ export default async function ProfilePage({ params }) {
             .sort({ publishedAt: -1, createdAt: -1 })
             .limit(12)
             .lean(),
+        getFollowSummary({
+            targetUserId: user._id.toString(),
+            viewerId: session?.userId || null,
+        }),
+        session?.userId ? getCurrentUser() : null,
     ])
+
+    const isActiveViewer = Boolean(viewerAccount && !viewerAccount.isBanned)
+    const viewerRoles = isActiveViewer ? serializeUserRoles(viewerAccount).roles : []
+    const canViewerFollow = hasPermission(viewerRoles, PERMISSIONS.FOLLOW_WRITER)
+    const targetProfileHandle = user.username || user._id.toString()
 
     const totalPublications = authoredStories.length + authoredBlogs.length
 
@@ -201,14 +220,40 @@ export default async function ProfilePage({ params }) {
                             )}
 
                             <p className="text-xs text-muted">
-                                Joined {formattedJoinDate}
+                                Joined {formattedJoinDate} ·{" "}
+                                <span className="font-mono text-foreground-secondary">
+                                    {followSummary.followersCount} {followSummary.followersCount === 1 ? "follower" : "followers"}
+                                </span>
+                                {" · "}
+                                <span className="font-mono text-foreground-secondary">
+                                    {followSummary.followingCount} following
+                                </span>
                             </p>
                         </div>
                     </div>
 
-                    {/* workspace shortcuts and edit profile actions for owner */}
-                    {isOwner && (
+                    {/* follow button for visitors or workspace shortcuts for owner */}
+                    {!isOwner ? (
+                        <FollowButton
+                            targetUserId={user._id.toString()}
+                            authorName={user.name}
+                            redirectPath={`/profile/${targetProfileHandle}`}
+                            initialIsFollowing={followSummary.isFollowing}
+                            initialFollowersCount={followSummary.followersCount}
+                            isLoggedIn={isActiveViewer}
+                            isSelf={false}
+                            canFollow={canViewerFollow}
+                        />
+                    ) : (
                         <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            {canViewerFollow && (
+                                <Link
+                                    href={ROUTES.FOLLOWING}
+                                    className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors"
+                                >
+                                    Following Feed
+                                </Link>
+                            )}
                             {canViewDashboard && (
                                 <Link
                                     href={ROUTES.WRITER_DASHBOARD}

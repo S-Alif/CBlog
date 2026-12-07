@@ -22,6 +22,7 @@ import {
 } from "@/lib/constants/roles"
 import { BLOG_STATUS } from "@/lib/constants/content"
 import { getThreadedCommentsForTarget } from "@/lib/comment/queries"
+import { getFollowSummary } from "@/lib/follow/queries"
 import {
     buildContentSeoMetadata,
     getGlobalFallbackOgImage,
@@ -29,6 +30,7 @@ import {
 import { ROUTES } from "@/lib/constants/routes"
 import ReportButton from "@/components/report/report-button"
 import CommentSection from "@/components/comment/comment-section"
+import FollowButton from "@/components/follow/follow-button"
 import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
@@ -111,11 +113,12 @@ export default async function BlogReaderPage({ params }) {
     /* increment view count asynchronously */
     await Blog.findByIdAndUpdate(blog._id, { $inc: { viewsCount: 1 } })
 
-    /* load report state, live commenter clearance, and threaded comments in parallel */
+    /* load report state, live commenter/follow clearance, and threaded comments in parallel */
     const [
         existingReport,
         currentUser,
         commentsData,
+        authorFollowSummary,
     ] = await Promise.all([
         session?.userId && blog.status === "published" && !isAuthor
             ? Report.exists({
@@ -136,6 +139,16 @@ export default async function BlogReaderPage({ params }) {
                   totalVisibleCount: 0,
                   threads: [],
               }),
+        blog.author?._id
+            ? getFollowSummary({
+                  targetUserId: blog.author._id.toString(),
+                  viewerId: session?.userId || null,
+              })
+            : Promise.resolve({
+                  followersCount: 0,
+                  followingCount: 0,
+                  isFollowing: false,
+              }),
     ])
 
     const isActiveViewer = Boolean(currentUser && !currentUser.isBanned)
@@ -143,6 +156,7 @@ export default async function BlogReaderPage({ params }) {
     const canComment = hasPermission(liveRoles, PERMISSIONS.CREATE_COMMENT)
     const canFlagComments = hasPermission(liveRoles, PERMISSIONS.CREATE_REPORT)
     const canModerateComments = hasPermission(liveRoles, PERMISSIONS.MODERATE_COMMENTS)
+    const canFollowAuthor = hasPermission(liveRoles, PERMISSIONS.FOLLOW_WRITER)
 
     /* formatted publication date */
     const publishedDate = blog.publishedAt
@@ -241,14 +255,28 @@ export default async function BlogReaderPage({ params }) {
                         </div>
                     </Link>
 
-                    {/* edit shortcut for post author */}
-                    {isAuthor && (
+                    {/* follow writer or edit shortcut for post author */}
+                    {isAuthor ? (
                         <Link
                             href={`/write/${blog._id.toString()}`}
                             className="rounded-xl border border-border bg-surface px-3.5 py-2 text-xs font-medium text-foreground hover:border-accent hover:text-accent transition-colors"
                         >
                             Edit Article
                         </Link>
+                    ) : (
+                        blog.author?._id && (
+                            <FollowButton
+                                targetUserId={blog.author._id.toString()}
+                                authorName={blog.author.name}
+                                redirectPath={`/blog/${blog.slug}`}
+                                initialIsFollowing={authorFollowSummary.isFollowing}
+                                initialFollowersCount={authorFollowSummary.followersCount}
+                                isLoggedIn={isActiveViewer}
+                                isSelf={false}
+                                canFollow={canFollowAuthor}
+                                variant="compact"
+                            />
+                        )
                     )}
                 </div>
             </header>

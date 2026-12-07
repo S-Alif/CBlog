@@ -23,6 +23,7 @@ import {
 import { calculateStoryPricing } from "@/lib/story/pricing"
 import { getStorySubscriptionStatus } from "@/lib/story/library"
 import { getThreadedCommentsForTarget } from "@/lib/comment/queries"
+import { getFollowSummary } from "@/lib/follow/queries"
 import { STORY_STATUS } from "@/lib/constants/content"
 import {
     buildContentSeoMetadata,
@@ -32,6 +33,7 @@ import { ROUTES } from "@/lib/constants/routes"
 import StoryPurchaseBox from "@/components/story/story-purchase-box"
 import ReportButton from "@/components/report/report-button"
 import CommentSection from "@/components/comment/comment-section"
+import FollowButton from "@/components/follow/follow-button"
 import EditorialPageView from "@/components/layout/editorial-page-view"
 
 export const instant = false
@@ -136,6 +138,7 @@ export default async function StoryDetailsPage({ params }) {
         existingReport,
         currentUser,
         commentsData,
+        authorFollowSummary,
     ] = await Promise.all([
         session?.userId
             ? Purchase.findOne({
@@ -167,6 +170,16 @@ export default async function StoryDetailsPage({ params }) {
                   totalVisibleCount: 0,
                   threads: [],
               }),
+        story.author?._id
+            ? getFollowSummary({
+                  targetUserId: story.author._id.toString(),
+                  viewerId: session?.userId || null,
+              })
+            : Promise.resolve({
+                  followersCount: 0,
+                  followingCount: 0,
+                  isFollowing: false,
+              }),
     ])
 
     const isActiveViewer = Boolean(currentUser && !currentUser.isBanned)
@@ -174,6 +187,7 @@ export default async function StoryDetailsPage({ params }) {
     const canComment = hasPermission(liveRoles, PERMISSIONS.CREATE_COMMENT)
     const canFlagComments = hasPermission(liveRoles, PERMISSIONS.CREATE_REPORT)
     const canModerateComments = hasPermission(liveRoles, PERMISSIONS.MODERATE_COMMENTS)
+    const canFollowAuthor = hasPermission(liveRoles, PERMISSIONS.FOLLOW_WRITER)
 
     const authorHandle = story.author?.username || story.author?._id?.toString()
 
@@ -275,14 +289,28 @@ export default async function StoryDetailsPage({ params }) {
                             </div>
                         </Link>
 
-                        {/* author edit shortcut */}
-                        {isAuthor && (
+                        {/* follow writer or author edit shortcut */}
+                        {isAuthor ? (
                             <Link
                                 href={`/write/stories/${story._id.toString()}`}
                                 className="rounded-lg border border-border bg-background px-3.5 py-1.5 text-xs font-semibold text-foreground hover:border-accent hover:text-accent transition-colors"
                             >
                                 Manage Story
                             </Link>
+                        ) : (
+                            story.author?._id && (
+                                <FollowButton
+                                    targetUserId={story.author._id.toString()}
+                                    authorName={story.author.name}
+                                    redirectPath={`/story/${story.slug}`}
+                                    initialIsFollowing={authorFollowSummary.isFollowing}
+                                    initialFollowersCount={authorFollowSummary.followersCount}
+                                    isLoggedIn={isActiveViewer}
+                                    isSelf={false}
+                                    canFollow={canFollowAuthor}
+                                    variant="compact"
+                                />
+                            )
                         )}
                     </div>
                 </div>
