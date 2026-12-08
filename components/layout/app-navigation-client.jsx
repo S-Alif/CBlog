@@ -16,6 +16,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import NavIcon from "@/components/layout/nav-icons"
 import ThemeToggle from "@/components/layout/theme-toggle"
+import { NOTIFICATIONS_UPDATED_EVENT } from "@/components/notification/notification-events"
 import { logoutAction } from "@/lib/actions/auth/logout-action"
 import { ROUTES } from "@/lib/constants/routes"
 
@@ -89,45 +90,51 @@ function buildMobileDockItems({
     const storiesItem = discoverLinks.find((item) => item.id === "stories")
     const blogsItem = discoverLinks.find((item) => item.id === "blogs")
     const passItem = discoverLinks.find((item) => item.id === "subscribe")
+    const notificationsItem = discoverLinks.find((item) => item.id === "notifications")
+
+    if (!notificationsItem) {
+        return [
+            homeItem,
+            storiesItem,
+            blogsItem,
+            passItem,
+        ]
+            .filter(Boolean)
+            .slice(0, 4)
+    }
 
     const inOperationsArea = pathname?.startsWith("/admin") && operationsLinks.length > 0
 
     if (inOperationsArea) {
-        const dockItems = [
+        return [
             homeItem,
             operationsLinks[0],
+            notificationsItem,
+            studioLinks[0] || operationsLinks[1] || storiesItem,
         ]
-
-        if (operationsLinks[1]) {
-            dockItems.push(operationsLinks[1])
-        } else if (storiesItem) {
-            dockItems.push(storiesItem)
-        }
-
-        if (studioLinks[0]) {
-            dockItems.push(studioLinks[0])
-        } else if (operationsLinks[2]) {
-            dockItems.push(operationsLinks[2])
-        } else if (blogsItem) {
-            dockItems.push(blogsItem)
-        }
-
-        return dockItems.filter(Boolean).slice(0, 4)
+            .filter(Boolean)
+            .slice(0, 4)
     }
 
-    let fourthAction = passItem
-    if (studioLinks.length > 0) {
-        fourthAction = studioLinks[0]
-    } else if (operationsLinks.length > 0) {
-        fourthAction = operationsLinks[0]
+    if (studioLinks.length === 0 && operationsLinks.length === 0) {
+        return [
+            homeItem,
+            storiesItem,
+            blogsItem,
+            notificationsItem,
+        ]
+            .filter(Boolean)
+            .slice(0, 4)
     }
 
     return [
         homeItem,
         storiesItem,
-        blogsItem,
-        fourthAction,
-    ].filter(Boolean)
+        notificationsItem,
+        studioLinks[0] || operationsLinks[0],
+    ]
+        .filter(Boolean)
+        .slice(0, 4)
 }
 
 /**
@@ -137,6 +144,7 @@ function buildMobileDockItems({
  * @param {string} props.title — accessible group heading
  * @param {Array<Object>} props.items — navigation links inside group
  * @param {string} props.pathname — current active pathname
+ * @param {number} [props.unreadNotificationsCount=0] — active unread notification total
  * @param {Function} [props.onNavigate] — optional callback fired on link click
  * @returns {JSX.Element|null} sidebar section or null when empty
  */
@@ -144,11 +152,16 @@ function NavSectionGroup({
     title,
     items,
     pathname,
+    unreadNotificationsCount = 0,
     onNavigate,
 }) {
     if (!items || items.length === 0) {
         return null
     }
+
+    const unreadBadgeLabel = unreadNotificationsCount > 99
+        ? "99+"
+        : String(unreadNotificationsCount)
 
     return (
         <nav
@@ -164,6 +177,7 @@ function NavSectionGroup({
                     const activeClasses = active
                         ? "bg-accent/10 text-accent font-semibold border-accent/25 shadow-2xs"
                         : "text-foreground-secondary hover:bg-surface-hover hover:text-foreground border-transparent"
+                    const showUnreadBadge = item.id === "notifications" && unreadNotificationsCount > 0
 
                     return (
                         <li key={item.id}>
@@ -171,6 +185,7 @@ function NavSectionGroup({
                                 href={item.href}
                                 onClick={onNavigate}
                                 aria-current={active ? "page" : undefined}
+                                aria-label={showUnreadBadge ? `${item.label} (${unreadNotificationsCount} unread)` : undefined}
                                 className={`flex items-center justify-between gap-2.5 rounded-xl border px-2.5 py-2.5 text-xs transition-colors min-h-[40px] ${activeClasses}`}
                             >
                                 <span className="flex items-center gap-2.5 min-w-0">
@@ -181,11 +196,15 @@ function NavSectionGroup({
                                     <span className="truncate">{item.label}</span>
                                 </span>
 
-                                {item.badge && (
+                                {showUnreadBadge ? (
+                                    <span className="shrink-0 rounded-full bg-accent px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-accent-foreground">
+                                        {unreadBadgeLabel}
+                                    </span>
+                                ) : item.badge ? (
                                     <span className="shrink-0 rounded-md border border-brass/35 bg-brass-surface px-1.5 py-0.5 font-mono text-[10px] font-semibold text-brass">
                                         {item.badge}
                                     </span>
-                                )}
+                                ) : null}
                             </Link>
                         </li>
                     )
@@ -202,6 +221,7 @@ function NavSectionGroup({
  * @param {Object} props.navContext — resolved navigation context from server
  * @param {string} props.mode — active shell context ("public" or "admin")
  * @param {string} props.pathname — current next.js pathname
+ * @param {number} [props.unreadNotificationsCount=0] — active unread notification count
  * @param {boolean} [props.inDrawer=false] — true when rendered inside mobile slide-over drawer
  * @param {Function} [props.onCloseDrawer] — callback closing the mobile drawer
  * @param {Object} [props.closeButtonRef] — ref attached to mobile drawer close button
@@ -211,6 +231,7 @@ function SidebarPanelContent({
     navContext,
     mode,
     pathname,
+    unreadNotificationsCount = 0,
     inDrawer = false,
     onCloseDrawer,
     closeButtonRef,
@@ -298,6 +319,7 @@ function SidebarPanelContent({
                     title="Discover"
                     items={discoverLinks}
                     pathname={pathname}
+                    unreadNotificationsCount={unreadNotificationsCount}
                     onNavigate={onCloseDrawer}
                 />
 
@@ -414,8 +436,15 @@ export default function AppNavigationClient({
 }) {
     const pathname = usePathname()
     const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+    const [countOverride, setCountOverride] = useState(null)
     const closeButtonRef = useRef(null)
     const dockMoreButtonRef = useRef(null)
+
+    const serverCount = Math.max(0, Number(navContext.unreadNotificationsCount || 0))
+    const unreadCount = countOverride && countOverride.baseCount === serverCount
+        ? countOverride.count
+        : serverCount
+    const unreadDockLabel = unreadCount > 99 ? "99+" : String(unreadCount)
 
     const dockItems = buildMobileDockItems({
         pathname,
@@ -423,6 +452,22 @@ export default function AppNavigationClient({
         studioLinks: navContext.studioLinks,
         operationsLinks: navContext.operationsLinks,
     })
+
+    /* synchronize live unread count when notification mutations emit client events */
+    useEffect(() => {
+        function handleNotificationsUpdated(event) {
+            const nextCount = Math.max(0, Number(event?.detail?.unreadCount ?? 0))
+            setCountOverride({
+                baseCount: serverCount,
+                count: nextCount,
+            })
+        }
+
+        window.addEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated)
+        return () => {
+            window.removeEventListener(NOTIFICATIONS_UPDATED_EVENT, handleNotificationsUpdated)
+        }
+    }, [serverCount])
 
     /* manage escape key closing, body scroll lock, and initial focus when drawer is open */
     useEffect(() => {
@@ -479,6 +524,7 @@ export default function AppNavigationClient({
                     navContext={navContext}
                     mode={mode}
                     pathname={pathname}
+                    unreadNotificationsCount={unreadCount}
                 />
             </aside>
 
@@ -494,19 +540,29 @@ export default function AppNavigationClient({
                     <ul className="flex items-center gap-1.5">
                         {dockItems.map((item) => {
                             const active = isNavItemActive(item, pathname)
+                            const showDockBadge = item.id === "notifications" && unreadCount > 0
+                            const dockAriaLabel = showDockBadge
+                                ? `Notifications (${unreadCount} unread)`
+                                : item.label
+
                             return (
                                 <li key={item.id}>
                                     <Link
                                         href={item.href}
-                                        aria-label={item.label}
-                                        title={item.label}
+                                        aria-label={dockAriaLabel}
+                                        title={dockAriaLabel}
                                         aria-current={active ? "page" : undefined}
-                                        className={`inline-flex h-11 w-11 items-center justify-center rounded-full transition-all duration-200 ${active ? "bg-accent/15 text-accent shadow-2xs" : "text-muted hover:text-foreground hover:bg-surface-hover"}`}
+                                        className={`relative inline-flex h-11 w-11 items-center justify-center rounded-full transition-all duration-200 ${active ? "bg-accent/15 text-accent shadow-2xs" : "text-muted hover:text-foreground hover:bg-surface-hover"}`}
                                     >
                                         <NavIcon
                                             name={item.icon}
                                             className="h-5 w-5"
                                         />
+                                        {showDockBadge && (
+                                            <span className="absolute top-0.5 right-0.5 inline-flex min-w-[16px] h-4 items-center justify-center rounded-full bg-accent px-1 font-mono text-[9px] font-bold leading-none text-accent-foreground ring-2 ring-surface">
+                                                {unreadDockLabel}
+                                            </span>
+                                        )}
                                     </Link>
                                 </li>
                             )
@@ -557,6 +613,7 @@ export default function AppNavigationClient({
                         navContext={navContext}
                         mode={mode}
                         pathname={pathname}
+                        unreadNotificationsCount={unreadCount}
                         inDrawer={true}
                         onCloseDrawer={handleCloseDrawer}
                         closeButtonRef={closeButtonRef}

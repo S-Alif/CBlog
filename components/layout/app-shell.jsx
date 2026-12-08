@@ -12,6 +12,7 @@ import AppNavigationClient from "@/components/layout/app-navigation-client"
 import NavIcon from "@/components/layout/nav-icons"
 import SiteFooter from "@/components/layout/site-footer"
 import ThemeToggle from "@/components/layout/theme-toggle"
+import TopBarNotificationBell from "@/components/notification/top-bar-notification-bell"
 import {
     DISCOVER_NAV_ITEMS,
     getNavigationContext,
@@ -169,6 +170,8 @@ async function TopBarAccountControls() {
                     <span>Staff</span>
                 </Link>
             )}
+
+            <TopBarNotificationBell initialUnreadCount={navContext.unreadNotificationsCount} />
 
             <Link
                 href={user.profileHref}
